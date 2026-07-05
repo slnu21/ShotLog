@@ -8,21 +8,25 @@
 
 ---
 
-## 🔖 1.1.0.0 업데이트 (현재 준비 중)
+## 🔖 1.2.0.0 업데이트 (현재 준비 중)
 
 1.0.0.0 최초 출시 이후의 **기능 업데이트**. 코드/매니페스트는 준비 완료, 남은 건 §4 빌드 → §7 재제출.
+1.1.0.0은 스토어에 게시되지 않았으므로, 이 업데이트는 **1.1.0 웨이브 + 1.2.0 신규 기능을 함께** 담습니다.
 
-- **버전 1.1.0.0** — 세 곳 동기화 완료(`ShotLog.csproj`, `app.manifest`, `Package.appxmanifest`).
+- **버전 1.2.0.0** — 세 곳 동기화 완료(`ShotLog.csproj`, `app.manifest`, `Package.appxmanifest`).
   revision(4번째)은 `0` 유지(§8 규칙).
 - **이번 빌드의 기술 변경 요약**(Partner Center "이번 업데이트의 새로운 기능" 칸에는 `listing.md`의
-  **한/영 "What's new — v1.1.0"** 카피를 그대로 붙여넣을 것):
-  - Compose: 좌측 목록 메모 인라인 편집, 내보내기 이미지 너비 지정, 전체 선택/해제, 출력 폴더·너비 기억,
+  **한/영 "What's new — v1.2.0"** 카피를 그대로 붙여넣을 것):
+  - Compose(신규 v1.2.0): 이미지별 타임스탬프 위치(헤딩/캡션/없음) + .NET 형식 문자열 지정 + 실시간 예시,
+    옵션 settings.json 영속화. `ExportOptions`로 4개 진입점 통일, `SafeFormat` 폴백.
+  - 견고성(신규 v1.2.0): 캡처 실패(memo/region/window) 트레이 알림, 손상 `captures.json` 로드 시 자동 `.bak` 백업.
+  - Compose(v1.1.0): 좌측 목록 메모 인라인 편집, 내보내기 이미지 너비 지정, 전체 선택/해제, 출력 폴더·너비 기억,
     HTML 내보내기 레이아웃 버그 수정.
-  - Inbox: 카드 레이아웃 개편(큰 이미지·아이콘 액션·태그 칩 인라인 편집), 프리셋으로 이동(태그 교체 옵션·기억),
+  - Inbox(v1.1.0): 카드 레이아웃 개편(큰 이미지·아이콘 액션·태그 칩 인라인 편집), 프리셋으로 이동(태그 교체 옵션·기억),
     화면(필터)에 보이는 항목 전체 선택/해제, 상단 툴바 슬림화.
-  - Settings: 프리셋 색상 피커(팔레트 + Windows 색상 대화상자).
-  - 전역: 다크 툴팁(가독성), 색상/변환기 추가.
-- **스크린샷 갱신 완료**: 바뀐 UI로 `docs/store/screenshots/{ko,en}/*.png` 재생성(§0 `--screens` 훅).
+  - Settings(v1.1.0): 프리셋 색상 피커(팔레트 + Windows 색상 대화상자).
+  - 전역(v1.1.0): 다크 툴팁(가독성), 색상/변환기 추가.
+- **스크린샷 갱신**: Compose UI에 타임스탬프 옵션 행이 추가됐으므로 `docs/store/screenshots/{ko,en}/*.png` 재생성(§0 `--screens` 훅).
 - **의존성/라이선스 리스크 없음**: `docs/THIRD-PARTY-NOTICES.md` 참고(WebView2·.NET 모두 무료·상용 배포 허용,
   번들 폰트 없음 → 시스템 폰트 폴백).
 - **자체서명 사이드로드 테스트는 이번 업데이트엔 선택**: 매니페스트 구조·capability 변화 없이 순수 관리코드(C#/XAML)만
@@ -68,7 +72,7 @@ $msbuild = "C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Curren
 | 패키지 매니페스트(runFullTrust, startupTask, 타일 BackgroundColor `#0D1117`) | `src/ShotLog.Package/Package.appxmanifest` |
 | 패키징 프로젝트(.wapproj, x64/arm64) | `src/ShotLog.Package/ShotLog.Package.wapproj` |
 | 스토어/타일 비주얼 에셋(52종) | `src/ShotLog.Package/Images/` |
-| 버전 1.1.0.0 (revision=0) | `src/ShotLog/ShotLog.csproj`, `app.manifest`, `Package.appxmanifest` |
+| 버전 1.2.0.0 (revision=0) | `src/ShotLog/ShotLog.csproj`, `app.manifest`, `Package.appxmanifest` |
 | 리스팅 카피/개인정보처리방침/스크린샷 | `docs/store/` |
 
 에셋·스크린샷은 앱의 dev 훅으로 언제든 재생성:
@@ -151,7 +155,7 @@ powershell -ExecutionPolicy Bypass -File scripts\run-wack.ps1
 ```powershell
 & "C:\Program Files (x86)\Windows Kits\10\App Certification Kit\appcert.exe" reset
 & "C:\Program Files (x86)\Windows Kits\10\App Certification Kit\appcert.exe" test `
-  -appxpackagepath "<...>\ShotLog_1.1.0.0_x64.msix" -reportoutputpath "wack.xml"
+  -appxpackagepath "<...>\ShotLog_1.2.0.0_x64.msix" -reportoutputpath "wack.xml"
 ```
 - 실제 결과(2026-06, 이 패키지): **OVERALL_RESULT = PASS** (`APP_TYPE=Centennial`).
   - 선택(OPTIONAL) 테스트 **"차단된 실행 파일"** 1건만 FAIL → self-contained .NET 런타임 DLL들이 `cmd`/`reg`/`CreateProcess`/`ShellExecute` 문자열을 내부에 포함하는 **알려진 오탐**. OPTIONAL이라 OVERALL/제출을 차단하지 않음.

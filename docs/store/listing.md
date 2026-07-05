@@ -28,8 +28,12 @@ ShotLog는 "캡처하고, 메모하고, 한 번에 정리"를 위한 가벼운 �
 - 한국어/영어 UI — 설정에서 즉시 전환(시스템 자동 / 한국어 / English)
 - 로컬 전용 — 스크린샷과 메모는 내 기기에만 저장, 외부 전송·추적 없음
 
-### 이번 버전의 새로운 기능 (What's new) — v1.1.0
-이번 업데이트는 "초안을 한 화면에서 완성"하는 흐름과 일상적인 사용성에 집중했습니다.
+### 이번 버전의 새로운 기능 (What's new) — v1.2.0
+글쓰기 내보내기를 실제 "초안 작성" 흐름에 맞게 다듬고, 안정성을 높였습니다.
+- 글쓰기 내보내기 — 이미지별 타임스탬프: **섹션 제목 / 이미지 아래 캡션 / 표시 안 함** 중에서 선택하고, `yyyy-MM-dd HH:mm:ss`처럼 날짜·시간 형식을 직접 지정(실시간 미리보기). 기존엔 시간만 고정 표시됐습니다.
+- 안정성: 캡처 실패 시 트레이 알림으로 알려주고, 캡처 기록 파일이 손상돼도 자동 백업으로 기록을 보호합니다.
+
+_이 업데이트는 1.0.0 이후 첫 스토어 업데이트로, 아래 v1.1.0 개선도 함께 포함합니다._
 - 글쓰기 내보내기: 목록에서 메모 바로 편집, 내보내기 이미지 너비 지정, 전체 선택/해제, 출력 폴더·이미지 너비 기억. HTML 내보내기 레이아웃 문제 수정.
 - 인박스: 카드 디자인 개편(큰 이미지·아이콘 액션·인라인 편집 가능한 태그 칩), 다른 프리셋으로 이동(태그 교체 선택·기억), 필터로 보이는 항목 전체 선택/해제, 슬림해진 상단 툴바.
 - 설정: 프리셋 색상을 팔레트나 Windows 색상 선택기로 지정 — 더 이상 색상 코드를 직접 입력하지 않아도 됩니다.
@@ -58,8 +62,12 @@ ShotLog is a lightweight system-tray app for "capture, note, organize — in one
 - Korean & English UI — switch instantly in Settings (System auto / 한국어 / English)
 - Local-only: screenshots and notes are stored on your device — no uploads, no tracking
 
-### What's new — v1.1.0
-This update is all about finishing your draft in one place, plus everyday polish.
+### What's new — v1.2.0
+Compose & Export is now tuned for real drafting, plus a stability boost.
+- Compose & Export — per-image timestamp: choose **section heading / caption under the image / hidden**, and set your own date-time format like `yyyy-MM-dd HH:mm:ss` (live preview). Previously it only ever showed the time.
+- Stability: capture failures now surface as a tray notification, and a corrupt capture-index file is auto-backed-up so your history is never silently lost.
+
+_This is the first Store update since 1.0.0, so it also includes the v1.1.0 improvements below._
 - Compose & Export: edit memos inline right in the list, set an export image width, select all / clear, and ShotLog now remembers your output folder and image width. Fixed an HTML-export layout glitch.
 - Inbox: redesigned cards (larger image, icon actions, tag chips you can edit inline), move captures to another preset (optionally replacing tags, your choice is remembered), select everything the current filter shows, and a slimmer toolbar.
 - Settings: pick preset colors from a swatch palette or the Windows color picker — no more typing hex codes.
