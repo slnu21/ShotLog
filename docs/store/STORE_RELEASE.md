@@ -186,6 +186,12 @@ no network calls; all screenshots and notes are stored locally on the user's dev
   반드시 `0`으로** 둬야 하며(Store가 예약), 업데이트는 `Major`/`Minor`/`Build` 중 하나를 올려 단조 증가시킨다.
   세 매니페스트(`ShotLog.csproj <Version>`, `app.manifest`, `Package.appxmanifest <Identity Version>`)를
   같은 값으로 맞춰 재빌드·재업로드.
+- ⚠️ **버전 올릴 땐 반드시 클린 리빌드**: 증분(incremental) MSIX 빌드는 `Package.appxmanifest` 버전 변경을
+  개별 패키지 Identity에 반영하지 않고 캐시된 옛 버전을 재사용할 수 있다(번들 파일명/Identity는 새 버전이지만
+  내부 `<Package Version>`이 옛 버전으로 남음 → 업로드 시 "패키지 전체 이름 충돌"). 버전 범프 후에는
+  `src\ShotLog\{obj,bin}` · `src\ShotLog.Package\{obj,bin,AppPackages}`를 지우거나 `msbuild … /t:Rebuild`로
+  빌드할 것. 검증: `.msixupload`→`.msixbundle`의 `AppxMetadata/AppxBundleManifest.xml`에서 모든
+  `<Package Version>`가 목표 버전인지 확인(1.2.0.0에서 이 문제 실제 발생·수정).
 
 ---
 
