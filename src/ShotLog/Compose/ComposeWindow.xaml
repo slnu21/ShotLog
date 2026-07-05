@@ -121,6 +121,18 @@
       </Grid>
 
       <StackPanel Grid.Row="5" Margin="0,12,0,0">
+        <!-- line A0: per-image timestamp placement + format -->
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,10" VerticalAlignment="Center">
+          <TextBlock Text="{x:Static res:Strings.Compose_TimestampMode}" VerticalAlignment="Center"
+                     FontSize="11.5" Foreground="{StaticResource TextDim}" Margin="0,0,8,0"/>
+          <ComboBox x:Name="TsModeBox" Width="88" VerticalAlignment="Center" SelectionChanged="OnTimestampChanged"/>
+          <TextBlock Text="{x:Static res:Strings.Compose_TimestampFormat}" VerticalAlignment="Center"
+                     FontSize="11.5" Foreground="{StaticResource TextDim}" Margin="16,0,8,0"/>
+          <ComboBox x:Name="TsFormatBox" Width="176" IsEditable="True" VerticalAlignment="Center"
+                    TextBoxBase.TextChanged="OnTimestampChanged"/>
+          <TextBlock x:Name="TsExampleLabel" VerticalAlignment="Center" Margin="10,0,0,0"
+                     FontSize="11.5" Foreground="{StaticResource TextDim}"/>
+        </StackPanel>
         <!-- line A: options + status (status is NoWrap so a long path can't balloon this row) -->
         <Grid>
           <Grid.ColumnDefinitions>

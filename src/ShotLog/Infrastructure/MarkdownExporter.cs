@@ -10,15 +10,15 @@ namespace ShotLog.Infrastructure;
 
 /// <summary>
 /// Builds a portable, standard-Markdown document from selected captures: a chronological list of
-/// "## HH:mm → memo → ![](images/file.png)" blocks, with the images copied into a sibling images/ folder.
+/// "timestamp → memo → ![](images/file.png)" blocks, with the images copied into a sibling images/ folder.
+/// The timestamp placement (heading / caption / none) and its format come from <see cref="ExportOptions"/>.
 /// No platform-specific syntax (works in GitHub, VS Code, Obsidian, Typora, …).
 /// </summary>
 public static class MarkdownExporter
 {
     public sealed record Result(string MarkdownPath, string FolderPath, int ImageCount);
 
-    public static Result Export(IEnumerable<CaptureRecord> records, string title, string outputRoot,
-        bool includeFrontMatter, int imageWidth = 0)
+    public static Result Export(IEnumerable<CaptureRecord> records, string title, string outputRoot, ExportOptions opt)
     {
         var list = records.OrderBy(r => r.CapturedAt).ToList();
         var date = list.Count > 0 ? list[0].CapturedAt : DateTimeOffset.Now;
@@ -32,25 +32,25 @@ public static class MarkdownExporter
         Directory.CreateDirectory(imagesDir);
 
         var sb = new StringBuilder();
-        WriteHeader(sb, list, title, includeFrontMatter);
+        WriteHeader(sb, list, title, opt.IncludeFrontMatter);
 
         int imageCount = 0;
-        foreach (var r in list)
+        for (int i = 0; i < list.Count; i++)
         {
-            WriteRecordHeader(sb, r);
+            var r = list[i];
+            string? imageMarkdown = null;
             if (File.Exists(r.ImagePath))
             {
                 string destName = UniqueDestName(imagesDir, r.ImagePath);
                 try
                 {
-                    ImageHelper.SaveResizedPng(r.ImagePath, Path.Combine(imagesDir, destName), imageWidth);
+                    ImageHelper.SaveResizedPng(r.ImagePath, Path.Combine(imagesDir, destName), opt.ImageWidth);
                     imageCount++;
                 }
-                catch { /* skip unreadable image, keep going */ }
-
-                sb.AppendLine($"![{EscapeAlt(AltFor(r, destName))}](images/{destName})");
-                sb.AppendLine();
+                catch { /* skip unreadable image, keep the link so the row still reads */ }
+                imageMarkdown = $"![{EscapeAlt(AltFor(r, destName))}](images/{destName})";
             }
+            WriteRecordMd(sb, r, imageMarkdown, opt, first: i == 0);
         }
 
         string mdPath = Path.Combine(folder, slug + ".md");
@@ -61,7 +61,7 @@ public static class MarkdownExporter
     /// <summary>Writes a single self-contained <c>.html</c> file (images inlined as data URIs) to
     /// <paramref name="outputRoot"/> and returns its path. Reuses <see cref="BuildHtmlPreview"/>.</summary>
     public static string ExportHtml(IEnumerable<CaptureRecord> records, string title, string outputRoot,
-        bool includeFrontMatter, Func<string, string?> imageToDataUri, int imageWidth = 0)
+        ExportOptions opt, Func<string, string?> imageToDataUri)
     {
         var list = records.OrderBy(r => r.CapturedAt).ToList();
         var date = list.Count > 0 ? list[0].CapturedAt : DateTimeOffset.Now;
@@ -74,26 +74,27 @@ public static class MarkdownExporter
         int k = 2;
         while (File.Exists(path)) { path = Path.Combine(outputRoot, $"{slug}_{k}.html"); k++; }
 
-        string html = BuildHtmlPreview(list, title, includeFrontMatter, imageToDataUri, imageWidth);
+        string html = BuildHtmlPreview(list, title, opt, imageToDataUri);
         File.WriteAllText(path, html, new UTF8Encoding(false));
         return path;
     }
 
     /// <summary>Same text Export would write, without copying any files — for the live preview pane.</summary>
-    public static string BuildPreview(IEnumerable<CaptureRecord> records, string title, bool includeFrontMatter)
+    public static string BuildPreview(IEnumerable<CaptureRecord> records, string title, ExportOptions opt)
     {
         var list = records.OrderBy(r => r.CapturedAt).ToList();
         var sb = new StringBuilder();
-        WriteHeader(sb, list, title, includeFrontMatter);
-        foreach (var r in list)
+        WriteHeader(sb, list, title, opt.IncludeFrontMatter);
+        for (int i = 0; i < list.Count; i++)
         {
-            WriteRecordHeader(sb, r);
+            var r = list[i];
+            string? imageMarkdown = null;
             if (!string.IsNullOrEmpty(r.ImagePath))
             {
                 string name = Path.GetFileName(r.ImagePath);
-                sb.AppendLine($"![{EscapeAlt(AltFor(r, name))}](images/{name})");
-                sb.AppendLine();
+                imageMarkdown = $"![{EscapeAlt(AltFor(r, name))}](images/{name})";
             }
+            WriteRecordMd(sb, r, imageMarkdown, opt, first: i == 0);
         }
         return sb.ToString();
     }
@@ -103,8 +104,8 @@ public static class MarkdownExporter
     /// styling) for the live rendered-preview pane. Images are resolved to inline data URIs via
     /// <paramref name="imageToDataUri"/> (keyed by the source path) so nothing is copied to disk.
     /// </summary>
-    public static string BuildHtmlPreview(IEnumerable<CaptureRecord> records, string title, bool includeFrontMatter,
-        Func<string, string?> imageToDataUri, int imageWidth = 0)
+    public static string BuildHtmlPreview(IEnumerable<CaptureRecord> records, string title, ExportOptions opt,
+        Func<string, string?> imageToDataUri)
     {
         var list = records.OrderBy(r => r.CapturedAt).ToList();
         var date = list.Count > 0 ? list[0].CapturedAt : DateTimeOffset.Now;
@@ -112,7 +113,7 @@ public static class MarkdownExporter
 
         var body = new StringBuilder();
 
-        if (includeFrontMatter)
+        if (opt.IncludeFrontMatter)
         {
             var fm = new StringBuilder();
             fm.AppendLine("---");
@@ -128,28 +129,57 @@ public static class MarkdownExporter
         if (allTags.Count > 0) meta += $" · {Strings.Common_Tags}: {string.Join(", ", allTags)}";
         body.Append($"<p class=\"meta\"><em>{Html(meta)}</em></p>");
 
-        foreach (var r in list)
+        for (int i = 0; i < list.Count; i++)
         {
-            body.Append($"<h2>{Html(r.CapturedAt.ToString("HH:mm"))}</h2>");
-            if (!string.IsNullOrWhiteSpace(r.Memo))
-                body.Append($"<p>{Br(Html(r.Memo.Trim()))}</p>");
+            var r = list[i];
+            string ts = Html(SafeFormat(r.CapturedAt, opt.TimestampFormat));
+
+            if (opt.Timestamp == TimestampMode.None && i > 0)
+                body.Append("<hr>");
+            if (opt.Timestamp == TimestampMode.Heading)
+                body.Append($"<h2>{ts}</h2>");
+
+            string? img = null;
             if (!string.IsNullOrEmpty(r.ImagePath))
             {
                 string alt = Html(AltFor(r, Path.GetFileName(r.ImagePath)));
                 string? uri = imageToDataUri(r.ImagePath);
-                body.Append(uri != null
+                img = uri != null
                     ? $"<p><img alt=\"{alt}\" src=\"{uri}\"></p>"
-                    : $"<p class=\"missing\">🖼 {alt}</p>");
+                    : $"<p class=\"missing\">🖼 {alt}</p>";
+            }
+
+            if (opt.Timestamp == TimestampMode.Caption)
+            {
+                if (img != null)
+                {
+                    body.Append(img);
+                    body.Append($"<p class=\"caption\"><em>{ts}</em></p>");
+                }
+                AppendMemoHtml(body, r);
+            }
+            else
+            {
+                AppendMemoHtml(body, r);
+                if (img != null) body.Append(img);
             }
         }
 
-        return HtmlShell(body.ToString(), imageWidth);
+        return HtmlShell(body.ToString(), opt.ImageWidth);
     }
 
     private static string Html(string s) => s
         .Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\"", "&quot;");
 
     private static string Br(string s) => s.Replace("\r\n", "\n").Replace("\r", "\n").Replace("\n", "<br>");
+
+    /// <summary>Formats a capture time with a user-supplied .NET format, falling back to "HH:mm" on a bad pattern.</summary>
+    public static string SafeFormat(DateTimeOffset ts, string format)
+    {
+        if (string.IsNullOrWhiteSpace(format)) return ts.ToString("HH:mm");
+        try { return ts.ToString(format); }
+        catch (FormatException) { return ts.ToString("HH:mm"); }
+    }
 
     private static string HtmlShell(string body, int imageWidth = 0)
     {
@@ -164,6 +194,8 @@ public static class MarkdownExporter
         "h2{font-size:1.3em;font-weight:600;border-bottom:1px solid #21262d;padding-bottom:.3em;margin:1.4em 0 .6em;}" +
         "p{margin:.6em 0;}" +
         ".meta{margin-top:-.3em;}em{color:#8b949e;}" +
+        ".caption{margin-top:-.35em;color:#8b949e;font-size:.9em;}" +
+        "hr{border:0;border-top:1px solid #21262d;margin:1.4em 0;}" +
         "img{" + imgWidth + "height:auto;border:1px solid #30363d;border-radius:8px;background:#0b0f15;}" +
         ".missing{color:#6e7681;}" +
         ".frontmatter{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:10px 12px;color:#8b949e;font-family:Consolas,monospace;font-size:12px;white-space:pre-wrap;}" +
@@ -196,15 +228,63 @@ public static class MarkdownExporter
         sb.AppendLine();
     }
 
-    private static void WriteRecordHeader(StringBuilder sb, CaptureRecord r)
+    /// <summary>Renders one capture block per the timestamp mode. <paramref name="imageMarkdown"/> is the
+    /// pre-built <c>![alt](images/name)</c> line (or null when there is no image), since the image name
+    /// differs between an actual export (copied dest name) and the preview (source name).</summary>
+    private static void WriteRecordMd(StringBuilder sb, CaptureRecord r, string? imageMarkdown, ExportOptions opt, bool first)
     {
-        sb.AppendLine($"## {r.CapturedAt:HH:mm}");
-        sb.AppendLine();
+        // With no per-capture heading, keep consecutive blocks visually separated.
+        if (opt.Timestamp == TimestampMode.None && !first)
+        {
+            sb.AppendLine("---");
+            sb.AppendLine();
+        }
+
+        string ts = SafeFormat(r.CapturedAt, opt.TimestampFormat);
+
+        if (opt.Timestamp == TimestampMode.Heading)
+        {
+            sb.AppendLine($"## {ts}");
+            sb.AppendLine();
+        }
+
+        if (opt.Timestamp == TimestampMode.Caption)
+        {
+            // image → timestamp caption → memo
+            if (imageMarkdown != null)
+            {
+                sb.AppendLine(imageMarkdown);
+                sb.AppendLine();
+                sb.AppendLine($"_{ts}_");
+                sb.AppendLine();
+            }
+            AppendMemoMd(sb, r);
+        }
+        else
+        {
+            // Heading / None: memo → image
+            AppendMemoMd(sb, r);
+            if (imageMarkdown != null)
+            {
+                sb.AppendLine(imageMarkdown);
+                sb.AppendLine();
+            }
+        }
+    }
+
+    private static void AppendMemoMd(StringBuilder sb, CaptureRecord r)
+    {
         if (!string.IsNullOrWhiteSpace(r.Memo))
         {
             sb.AppendLine(r.Memo.Trim());
             sb.AppendLine();
         }
+    }
+
+    private static void AppendMemoHtml(StringBuilder body, CaptureRecord r)
+    {
+        if (!string.IsNullOrWhiteSpace(r.Memo))
+            body.Append($"<p>{Br(Html(r.Memo.Trim()))}</p>");
     }
 
     private static string AltFor(CaptureRecord r, string destName)

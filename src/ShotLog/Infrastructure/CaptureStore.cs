@@ -43,7 +43,27 @@ public sealed class CaptureStore
         }
         catch
         {
+            // A corrupt or half-written captures.json would otherwise be silently
+            // overwritten by the next Save() with an empty list — losing the whole
+            // capture history. Preserve the bad file as a timestamped .bak first so it
+            // stays recoverable. Best-effort: Load() must never throw (store IO rule).
+            BackupCorruptFile();
             Items = new();
+        }
+    }
+
+    /// <summary>Copies a failed-to-parse captures.json aside so a later Save() can't erase it for good.</summary>
+    private static void BackupCorruptFile()
+    {
+        try
+        {
+            if (!File.Exists(FilePath)) return;
+            var bak = Path.Combine(Dir, $"captures.corrupt-{DateTime.Now:yyyyMMdd-HHmmss}.bak");
+            File.Copy(FilePath, bak, overwrite: true);
+        }
+        catch
+        {
+            // best-effort
         }
     }
 

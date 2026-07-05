@@ -68,6 +68,13 @@ DATA = [
     ("Compose_ImageWidth", "Image width (px, 0 = original)", "이미지 너비 (px, 0=원본)"),
     ("Compose_SelectAll", "Select all", "전체 선택"),
     ("Compose_SelectNone", "Clear", "전체 해제"),
+    ("Compose_TimestampMode", "Per-image timestamp", "이미지 타임스탬프"),
+    ("Compose_TsHeading", "Heading", "헤딩"),
+    ("Compose_TsCaption", "Caption", "캡션"),
+    ("Compose_TsNone", "None", "없음"),
+    ("Compose_TimestampFormat", "Format", "형식"),
+    ("Compose_TimestampExampleFormat", "e.g. {0}", "예: {0}"),
+    ("Compose_TimestampFormatInvalid", "Invalid format", "형식 오류"),
     # Inbox
     ("Inbox_Title", "ShotLog — Inbox", "ShotLog — 인박스"),
     ("Inbox_Refresh", "Refresh", "새로고침"),
@@ -152,6 +159,7 @@ DATA = [
     ("Sidecar_Time", "Time", "시각"),
     ("Notify_SavedFormat", "{0} · {1} saved (add note {2})", "{0} · {1} 저장됨 (메모 추가 {2})"),
     ("Notify_Clipboard", "Captured to the clipboard.", "클립보드에 캡처했습니다."),
+    ("Notify_CaptureFailed", "Capture failed.", "캡처에 실패했습니다."),
 ]
 
 RESX_HEADER = '''<?xml version="1.0" encoding="utf-8"?>

@@ -232,6 +232,27 @@
   <data name="Compose_SelectNone" xml:space="preserve">
     <value>Clear</value>
   </data>
+  <data name="Compose_TimestampMode" xml:space="preserve">
+    <value>Per-image timestamp</value>
+  </data>
+  <data name="Compose_TsHeading" xml:space="preserve">
+    <value>Heading</value>
+  </data>
+  <data name="Compose_TsCaption" xml:space="preserve">
+    <value>Caption</value>
+  </data>
+  <data name="Compose_TsNone" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="Compose_TimestampFormat" xml:space="preserve">
+    <value>Format</value>
+  </data>
+  <data name="Compose_TimestampExampleFormat" xml:space="preserve">
+    <value>e.g. {0}</value>
+  </data>
+  <data name="Compose_TimestampFormatInvalid" xml:space="preserve">
+    <value>Invalid format</value>
+  </data>
   <data name="Inbox_Title" xml:space="preserve">
     <value>ShotLog — Inbox</value>
   </data>
@@ -474,5 +495,8 @@ Example: Ctrl+Alt+S</value>
   </data>
   <data name="Notify_Clipboard" xml:space="preserve">
     <value>Captured to the clipboard.</value>
+  </data>
+  <data name="Notify_CaptureFailed" xml:space="preserve">
+    <value>Capture failed.</value>
   </data>
 </root>

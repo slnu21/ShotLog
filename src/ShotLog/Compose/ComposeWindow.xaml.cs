@@ -42,6 +42,7 @@ public partial class ComposeWindow : Window
         _settings = settings;
         _captures = captures;
         WindowChrome.ApplyDarkTitleBar(this);
+        InitTimestampControls();
 
         _renderTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(160) };
         _renderTimer.Tick += (_, __) => { _renderTimer.Stop(); RenderHtmlPreview(); };
@@ -55,6 +56,10 @@ public partial class ComposeWindow : Window
         if (string.IsNullOrWhiteSpace(OutputBox.Text)) OutputBox.Text = App.ExportRoot();
         ImageWidthBox.Text = _settings.Current.ExportImageWidth > 0
             ? _settings.Current.ExportImageWidth.ToString() : "";
+        SelectTimestampMode(_settings.Current.ExportTimestampMode);
+        TsFormatBox.Text = string.IsNullOrWhiteSpace(_settings.Current.ExportTimestampFormat)
+            ? "yyyy-MM-dd HH:mm:ss" : _settings.Current.ExportTimestampFormat;
+        UpdateTimestampExample();
         if (string.IsNullOrWhiteSpace(TitleBox.Text))
             TitleBox.Text = string.Format(Strings.Compose_DefaultTitleFormat, DateTimeOffset.Now.ToString("yyyy-MM-dd"));
 
@@ -167,12 +172,70 @@ public partial class ComposeWindow : Window
     private int ImageWidthValue()
         => int.TryParse(ImageWidthBox.Text?.Trim(), out int w) && w > 0 ? w : 0;
 
+    // ---- per-image timestamp options ----
+
+    private void InitTimestampControls()
+    {
+        TsModeBox.Items.Add(new ComboBoxItem { Content = Strings.Compose_TsHeading, Tag = TimestampMode.Heading });
+        TsModeBox.Items.Add(new ComboBoxItem { Content = Strings.Compose_TsCaption, Tag = TimestampMode.Caption });
+        TsModeBox.Items.Add(new ComboBoxItem { Content = Strings.Compose_TsNone, Tag = TimestampMode.None });
+        foreach (var f in new[] { "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd HH:mm", "HH:mm", "yyyy-MM-dd", "yyyy년 M월 d일 HH:mm" })
+            TsFormatBox.Items.Add(f);
+    }
+
+    private void SelectTimestampMode(TimestampMode mode)
+    {
+        foreach (ComboBoxItem it in TsModeBox.Items)
+            if (it.Tag is TimestampMode m && m == mode) { TsModeBox.SelectedItem = it; return; }
+        TsModeBox.SelectedIndex = 0;
+    }
+
+    private TimestampMode TimestampModeValue()
+        => (TsModeBox?.SelectedItem as ComboBoxItem)?.Tag is TimestampMode m ? m : TimestampMode.Heading;
+
+    private string TimestampFormatValue() => TsFormatBox?.Text?.Trim() ?? "";
+
+    /// <summary>Live "e.g. 2026-07-05 14:07:03" hint; shows an invalid-format warning without throwing.</summary>
+    private void UpdateTimestampExample()
+    {
+        if (TsExampleLabel == null) return;
+        string fmt = TimestampFormatValue();
+        try
+        {
+            string ex = string.IsNullOrWhiteSpace(fmt)
+                ? DateTimeOffset.Now.ToString("HH:mm")
+                : DateTimeOffset.Now.ToString(fmt);
+            TsExampleLabel.Text = string.Format(Strings.Compose_TimestampExampleFormat, ex);
+        }
+        catch (FormatException)
+        {
+            TsExampleLabel.Text = Strings.Compose_TimestampFormatInvalid;
+        }
+    }
+
+    private void OnTimestampChanged(object sender, RoutedEventArgs e)
+    {
+        UpdateTimestampExample();
+        UpdatePreview();
+    }
+
+    /// <summary>Snapshots the current export options from the UI for every exporter call.</summary>
+    private ExportOptions CurrentOptions() => new()
+    {
+        IncludeFrontMatter = FrontMatterBox.IsChecked == true,
+        ImageWidth = ImageWidthValue(),
+        Timestamp = TimestampModeValue(),
+        TimestampFormat = TimestampFormatValue(),
+    };
+
     private void PersistExportPrefs(string outputRoot)
     {
         try
         {
             _settings.Current.ExportRoot = outputRoot;
             _settings.Current.ExportImageWidth = ImageWidthValue();
+            _settings.Current.ExportTimestampMode = TimestampModeValue();
+            _settings.Current.ExportTimestampFormat = TimestampFormatValue();
             _settings.Save();
         }
         catch { /* best-effort */ }
@@ -192,7 +255,7 @@ public partial class ComposeWindow : Window
     {
         var selected = _items.Where(i => i.Selected).Select(i => i.Record).ToList();
         CountLabel.Text = string.Format(Strings.Compose_CountFormat, selected.Count, _items.Count);
-        PreviewBox.Text = MarkdownExporter.BuildPreview(selected, TitleBox.Text, FrontMatterBox.IsChecked == true);
+        PreviewBox.Text = MarkdownExporter.BuildPreview(selected, TitleBox.Text, CurrentOptions());
         GenerateBtn.IsEnabled = CopyMdBtn.IsEnabled = HtmlBtn.IsEnabled = selected.Count > 0;
         QueueRender();
     }
@@ -247,7 +310,7 @@ public partial class ComposeWindow : Window
         try
         {
             var selected = _items.Where(i => i.Selected).Select(i => i.Record).ToList();
-            string html = MarkdownExporter.BuildHtmlPreview(selected, TitleBox.Text, FrontMatterBox.IsChecked == true, DataUriFor, ImageWidthValue());
+            string html = MarkdownExporter.BuildHtmlPreview(selected, TitleBox.Text, CurrentOptions(), DataUriFor);
 
             // Navigate to a fresh temp file rather than NavigateToString (which caps at ~2 MB; base64 images blow past it).
             string dir = Path.Combine(WebViewDir(), "tmp");
@@ -281,7 +344,7 @@ public partial class ComposeWindow : Window
         if (selected.Count == 0) return;
         try
         {
-            Clipboard.SetText(MarkdownExporter.BuildPreview(selected, TitleBox.Text, FrontMatterBox.IsChecked == true));
+            Clipboard.SetText(MarkdownExporter.BuildPreview(selected, TitleBox.Text, CurrentOptions()));
             StatusLabel.Text = Strings.Compose_CopiedStatus;
         }
         catch { /* clipboard busy — ignore */ }
@@ -294,12 +357,13 @@ public partial class ComposeWindow : Window
 
         string outputRoot = string.IsNullOrWhiteSpace(OutputBox.Text) ? App.ExportRoot() : OutputBox.Text.Trim();
         OutputBox.Text = outputRoot;
-        int width = ImageWidthValue();
+        var opt = CurrentOptions();
+        int width = opt.ImageWidth;
         PersistExportPrefs(outputRoot);
         try
         {
             string path = MarkdownExporter.ExportHtml(selected, TitleBox.Text.Trim(), outputRoot,
-                FrontMatterBox.IsChecked == true, p => ImageHelper.ToDataUri(p, width > 0 ? width : 1920), width);
+                opt, p => ImageHelper.ToDataUri(p, width > 0 ? width : 1920));
             StatusLabel.Text = string.Format(Strings.Compose_HtmlGeneratedFormat, path);
             Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
         }
@@ -324,7 +388,7 @@ public partial class ComposeWindow : Window
 
         try
         {
-            var res = MarkdownExporter.Export(selected, TitleBox.Text.Trim(), outputRoot, FrontMatterBox.IsChecked == true, ImageWidthValue());
+            var res = MarkdownExporter.Export(selected, TitleBox.Text.Trim(), outputRoot, CurrentOptions());
             StatusLabel.Text = string.Format(Strings.Compose_GeneratedStatusFormat, res.MarkdownPath, res.ImageCount);
             Process.Start(new ProcessStartInfo(res.MarkdownPath) { UseShellExecute = true });
         }

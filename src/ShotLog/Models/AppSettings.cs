@@ -24,6 +24,12 @@ public sealed class AppSettings
     /// <summary>Last-used export image width in px (downscale only). 0 → keep original size.</summary>
     public int ExportImageWidth { get; set; } = 0;
 
+    /// <summary>Where each capture's timestamp is rendered in "글쓰기 내보내기" (heading / caption / none).</summary>
+    public TimestampMode ExportTimestampMode { get; set; } = TimestampMode.Heading;
+
+    /// <summary>.NET date/time format for the exported timestamp (e.g. "yyyy-MM-dd HH:mm:ss").</summary>
+    public string ExportTimestampFormat { get; set; } = "yyyy-MM-dd HH:mm:ss";
+
     /// <summary>Sticky default for the Inbox "move to preset" dialog: replace tags with the target preset's defaults.</summary>
     public bool MoveReplaceTags { get; set; } = false;
 

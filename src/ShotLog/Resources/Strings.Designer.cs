@@ -77,6 +77,13 @@ public static class Strings
     public static string Compose_ImageWidth => G("Compose_ImageWidth");
     public static string Compose_SelectAll => G("Compose_SelectAll");
     public static string Compose_SelectNone => G("Compose_SelectNone");
+    public static string Compose_TimestampMode => G("Compose_TimestampMode");
+    public static string Compose_TsHeading => G("Compose_TsHeading");
+    public static string Compose_TsCaption => G("Compose_TsCaption");
+    public static string Compose_TsNone => G("Compose_TsNone");
+    public static string Compose_TimestampFormat => G("Compose_TimestampFormat");
+    public static string Compose_TimestampExampleFormat => G("Compose_TimestampExampleFormat");
+    public static string Compose_TimestampFormatInvalid => G("Compose_TimestampFormatInvalid");
     public static string Inbox_Title => G("Inbox_Title");
     public static string Inbox_Refresh => G("Inbox_Refresh");
     public static string Inbox_ComposeButton => G("Inbox_ComposeButton");
@@ -156,4 +163,5 @@ public static class Strings
     public static string Sidecar_Time => G("Sidecar_Time");
     public static string Notify_SavedFormat => G("Notify_SavedFormat");
     public static string Notify_Clipboard => G("Notify_Clipboard");
+    public static string Notify_CaptureFailed => G("Notify_CaptureFailed");
 }

@@ -247,7 +247,7 @@ public partial class App : Application
             // QuickNote takes ownership of the bitmap (disposes it on close).
             OpenQuickNote(shot.Image);
         }
-        catch { }
+        catch { NotifyCaptureFailed(); }
     }
 
     private void CaptureRegion()
@@ -266,7 +266,7 @@ public partial class App : Application
                 shot.Image.Dispose();
             }
         }
-        catch { }
+        catch { NotifyCaptureFailed(); }
     }
 
     private void CaptureActiveWindow()
@@ -276,7 +276,7 @@ public partial class App : Application
             var bmp = _capture.CaptureActiveWindow();
             if (bmp != null) OpenQuickNote(bmp);
         }
-        catch { }
+        catch { NotifyCaptureFailed(); }
     }
 
     private void OpenQuickNote(System.Drawing.Bitmap bmp)
@@ -285,6 +285,17 @@ public partial class App : Application
         w.Saved += () => _inbox?.ReloadIfVisible();
         w.Show();
         w.Activate();
+    }
+
+    /// <summary>
+    /// Surface a capture failure to the user. Unlike the instant/clipboard hotkey flows
+    /// (which stay silent so a hotkey never nags), the memo/region/window flows are
+    /// explicit user actions, so a swallowed exception should not leave them wondering.
+    /// Best-effort: must never throw back into a capture handler's catch.
+    /// </summary>
+    private void NotifyCaptureFailed()
+    {
+        try { _tray?.Notify("ShotLog", Strings.Notify_CaptureFailed); } catch { }
     }
 
     // ---- management windows (single live instance each) ----
@@ -371,7 +382,7 @@ public partial class App : Application
             sb.AppendLine($"sidecar: {side} exists={File.Exists(side)}");
 
             string outRoot = Path.Combine(tmp, "export");
-            var res = MarkdownExporter.Export(new[] { rec }, "셀프 테스트 기록", outRoot, includeFrontMatter: false);
+            var res = MarkdownExporter.Export(new[] { rec }, "셀프 테스트 기록", outRoot, new ExportOptions { IncludeFrontMatter = false });
             sb.AppendLine($"markdown: {res.MarkdownPath} exists={File.Exists(res.MarkdownPath)} images={res.ImageCount}");
             sb.AppendLine($"hotkey parse Ctrl+Alt+S = {HotkeyManager.TryParse("Ctrl+Alt+S", out _, out _)}");
             sb.AppendLine("----- generated markdown -----");
