@@ -33,13 +33,7 @@ ShotLog는 "캡처하고, 메모하고, 한 번에 정리"를 위한 가벼운 �
 - 글쓰기 내보내기 — 이미지별 타임스탬프: **섹션 제목 / 이미지 아래 캡션 / 표시 안 함** 중에서 선택하고, `yyyy-MM-dd HH:mm:ss`처럼 날짜·시간 형식을 직접 지정(실시간 미리보기). 기존엔 시간만 고정 표시됐습니다.
 - 안정성: 캡처 실패 시 트레이 알림으로 알려주고, 캡처 기록 파일이 손상돼도 자동 백업으로 기록을 보호합니다.
 
-_이 업데이트는 1.0.0 이후 첫 스토어 업데이트로, 아래 v1.1.0 개선도 함께 포함합니다._
-- 글쓰기 내보내기: 목록에서 메모 바로 편집, 내보내기 이미지 너비 지정, 전체 선택/해제, 출력 폴더·이미지 너비 기억. HTML 내보내기 레이아웃 문제 수정.
-- 인박스: 카드 디자인 개편(큰 이미지·아이콘 액션·인라인 편집 가능한 태그 칩), 다른 프리셋으로 이동(태그 교체 선택·기억), 필터로 보이는 항목 전체 선택/해제, 슬림해진 상단 툴바.
-- 설정: 프리셋 색상을 팔레트나 Windows 색상 선택기로 지정 — 더 이상 색상 코드를 직접 입력하지 않아도 됩니다.
-- 전역: 어디서나 읽기 쉬운 다크 툴팁.
-
-_이전 버전 v1.0.0: 첫 출시(네 가지 캡처 모드, 프리셋, 인박스, Markdown 내보내기, 사이드카, 한국어/영어 UI)._
+_이전 버전 v1.1.0: 글쓰기 내보내기 개선(메모 인라인 편집·이미지 너비·전체 선택/해제·출력 폴더 기억), 인박스 카드 개편·프리셋 이동, 설정 색상 피커. v1.0.0: 첫 출시(네 가지 캡처 모드, 프리셋, 인박스, Markdown 내보내기, 사이드카, 한국어/영어 UI)._
 
 ---
 
@@ -67,12 +61,6 @@ Compose & Export is now tuned for real drafting, plus a stability boost.
 - Compose & Export — per-image timestamp: choose **section heading / caption under the image / hidden**, and set your own date-time format like `yyyy-MM-dd HH:mm:ss` (live preview). Previously it only ever showed the time.
 - Stability: capture failures now surface as a tray notification, and a corrupt capture-index file is auto-backed-up so your history is never silently lost.
 
-_This is the first Store update since 1.0.0, so it also includes the v1.1.0 improvements below._
-- Compose & Export: edit memos inline right in the list, set an export image width, select all / clear, and ShotLog now remembers your output folder and image width. Fixed an HTML-export layout glitch.
-- Inbox: redesigned cards (larger image, icon actions, tag chips you can edit inline), move captures to another preset (optionally replacing tags, your choice is remembered), select everything the current filter shows, and a slimmer toolbar.
-- Settings: pick preset colors from a swatch palette or the Windows color picker — no more typing hex codes.
-- Throughout: readable dark tooltips.
-
-_Previous v1.0.0: initial release (four capture modes, presets, Inbox, Markdown export, sidecars, Korean & English UI)._
+_Previous v1.1.0: Compose & Export improvements (inline memo edit, image width, select all/clear, remembered output folder), redesigned Inbox cards & move-to-preset, Settings color picker. v1.0.0: initial release (four capture modes, presets, Inbox, Markdown export, sidecars, Korean & English UI)._
 
 > 참고: 앱 UI는 **한국어/영어를 모두 지원**합니다(설정에서 즉시 전환, 기본은 시스템 언어 자동). 스크린샷은 `screenshots/ko` · `screenshots/en` 두 세트를 제공하니 Partner Center의 언어별 리스팅(ko-KR / en-US)에 각각 사용하세요.
