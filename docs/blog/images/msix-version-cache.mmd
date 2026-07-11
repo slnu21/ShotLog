@@ -1,0 +1,8 @@
+%%{init: {'theme':'neutral', 'flowchart':{'curve':'basis'}}}%%
+flowchart LR
+    A["세 매니페스트<br/>1.2.0.0 으로 수정"] --> B{"증분 빌드"}
+    B -->|"새로 씁니다"| C["번들 파일명 · Identity<br/>1.2.0.0"]
+    B -->|"캐시를 재사용합니다"| D["번들 안 개별 패키지<br/>Package Version 1.1.0.0"]
+    C --> E["하나의 .msixupload"]
+    D --> E
+    E --> F["Partner Center 거부<br/>패키지 전체 이름 충돌"]
