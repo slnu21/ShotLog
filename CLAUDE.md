@@ -4,7 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-ShotLog is a tray-resident Windows screenshot + memo tool (.NET 8, WPF with WinForms interop, Korean UI). Global hotkeys capture the screen; each capture is saved as a timestamped PNG plus a record (memo + tags) in a JSON index. Captures can be reviewed in the Inbox and exported as a portable Markdown document. There is no main window — the app lives in the system tray.
+ShotLog is a tray-resident Windows screenshot + memo tool (.NET 8, WPF with WinForms interop, English/Korean UI). Global hotkeys capture the screen; each capture is saved as a timestamped PNG plus a record (memo + tags) in a JSON index. Captures can be reviewed in the Inbox and exported as a portable Markdown document. There is no main window — the app lives in the system tray.
+
+It ships on the Microsoft Store as an MSIX package (publisher SlnU): **https://apps.microsoft.com/detail/9PC70G3LNQ8Q**. Release procedure and its traps live in `docs/store/STORE_RELEASE.md`.
 
 ## Build & run
 
@@ -54,14 +56,14 @@ Records are reference types: mutate one in place, then call `Save()`. Beyond the
 
 **Lifecycle infrastructure** (`Infrastructure/`):
 - `SingleInstance` — named-mutex single instance; a second launch signals the first to show the Inbox instead of starting a new process.
-- `AutoStartService` — start-with-Windows via the HKCU `Run` key (ShotLog ships as a portable exe, not MSIX).
+- `AutoStartService` — start-with-Windows, with the backend chosen **at runtime**: packaged (MSIX/Store) builds use the `windows.startupTask` extension, because the HKCU `Run` key is virtualized inside the container and would never actually launch; unpackaged (dev/portable) builds use the HKCU `Run` key. A user who disables the task in Task Manager locks it (`DisabledByUser`) and it cannot be re-enabled programmatically — the Settings checkbox goes disabled instead.
 - `TrayIconService` — the `NotifyIcon` and its context menu, surfaced to `App` as events.
 
 ## UI conventions
 
 - Feature folders, each with XAML windows: `Capture/`, `Compose/`, `Inbox/`, `Settings/`. Management windows (Inbox, Compose, Settings) are kept as a single live instance each by `App`.
 - No MVVM framework. Windows are mostly code-behind; the few `*VM` classes (`ComposeItemVM`, `InboxItemVM`, `PresetEditVM`) are lightweight item view-models, not a full MVVM stack.
-- **All user-facing strings are Korean.** Match that when adding UI text.
+- **All user-facing strings are localized (English + Korean), never hard-coded.** They live in one key table in `_gen_strings.py`, which generates `Resources/Strings.resx` (neutral = English), `Strings.ko.resx` and the typed `Strings` accessor — so the three can never drift. To add a string: add the `(key, english, korean)` row, re-run `python _gen_strings.py`, then use `Strings.Your_Key`. Never hand-edit the generated files. Language is switchable at runtime in Settings; because WPF `x:Static` bindings do not re-evaluate, `App.ApplyLanguageChange` rebuilds the tray menu and closes open windows so they recreate in the new language.
 
 ## Gotchas
 

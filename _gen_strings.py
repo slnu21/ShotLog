@@ -160,6 +160,7 @@ DATA = [
     ("Notify_SavedFormat", "{0} · {1} saved (add note {2})", "{0} · {1} 저장됨 (메모 추가 {2})"),
     ("Notify_Clipboard", "Captured to the clipboard.", "클립보드에 캡처했습니다."),
     ("Notify_CaptureFailed", "Capture failed.", "캡처에 실패했습니다."),
+    ("Notify_HotkeyFailedFormat", "These hotkeys are already taken by another app: {0}. Change them in Settings.", "다른 앱이 이미 쓰고 있는 단축키입니다: {0}. 설정에서 바꿔 주세요."),
 ]
 
 RESX_HEADER = '''<?xml version="1.0" encoding="utf-8"?>

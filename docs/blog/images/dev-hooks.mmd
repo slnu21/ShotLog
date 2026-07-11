@@ -1,0 +1,10 @@
+%%{init: {'theme':'neutral', 'flowchart':{'curve':'basis'}}}%%
+flowchart LR
+    A["ShotLog.exe"] --> B["--selftest"]
+    A --> C["--screens"]
+    A --> D["--genassets"]
+    A --> E["--genicon"]
+    B --> B1["파이프라인 전 구간 검증<br/>selftest.log RESULT=OK"]
+    C --> C1["리스팅 스크린샷<br/>ko · en 8장"]
+    D --> D1["타일 · 로고 52종<br/>+ 스토어 프로모 아트"]
+    E --> E1["shotlog.ico<br/>16…256 px"]

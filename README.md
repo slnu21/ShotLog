@@ -13,6 +13,10 @@
   Windows 10/11 · .NET 8 (WPF) · system-tray · <b>Korean / English UI</b> · local-only, no network
 </p>
 
+<p align="center">
+  <a href="https://apps.microsoft.com/detail/9PC70G3LNQ8Q"><strong>▶ Get ShotLog on the Microsoft Store · Microsoft Store 에서 설치</strong></a>
+</p>
+
 ---
 
 > **Language / 언어:** ShotLog ships with both **English and Korean** UI. Pick one in
