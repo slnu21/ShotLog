@@ -20,3 +20,6 @@ BundleArtifacts/
 
 ## WACK run output (reports, temp certs) — see scripts/run-wack.ps1
 build/
+
+## Atlas 트래킹 ledger (훅이 flush 하는 로컬 이벤트 큐)
+.atlas/
