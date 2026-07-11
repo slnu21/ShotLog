@@ -139,14 +139,41 @@ public partial class App : Application
     private void RegisterHotkeys()
     {
         _hotkeys?.Dispose();
-        _hotkeys = new HotkeyManager();
+        var mgr = new HotkeyManager();
+        _hotkeys = mgr;
         var s = Settings.Current;
-        _hotkeys.TryRegister(s.InstantHotkey, () => Dispatcher.Invoke(CaptureInstant));
-        _hotkeys.TryRegister(s.NoteHotkey, () => Dispatcher.Invoke(CaptureMonitorWithNote));
-        _hotkeys.TryRegister(s.RegionHotkey, () => Dispatcher.Invoke(CaptureRegion));
-        _hotkeys.TryRegister(s.WindowHotkey, () => Dispatcher.Invoke(CaptureActiveWindow));
-        _hotkeys.TryRegister(s.ClipboardHotkey, () => Dispatcher.Invoke(CaptureInstantToClipboard));
-        _hotkeys.TryRegister(s.InboxHotkey, () => Dispatcher.Invoke(ShowInbox));
+        var failed = new List<string>();
+
+        void Register(string gesture, Action action)
+        {
+            if (!mgr.TryRegister(gesture, () => Dispatcher.Invoke(action)))
+                failed.Add(gesture);
+        }
+
+        Register(s.InstantHotkey, CaptureInstant);
+        Register(s.NoteHotkey, CaptureMonitorWithNote);
+        Register(s.RegionHotkey, CaptureRegion);
+        Register(s.WindowHotkey, CaptureActiveWindow);
+        Register(s.ClipboardHotkey, CaptureInstantToClipboard);
+        Register(s.InboxHotkey, ShowInbox);
+
+        if (failed.Count > 0) NotifyHotkeysFailed(failed);
+    }
+
+    /// <summary>
+    /// A gesture another app already owns comes back from RegisterHotKey as a plain false —
+    /// no exception, no callback, nothing. Left unreported it just looks like ShotLog ignoring
+    /// a keypress, so name the gestures that did not take. Best-effort: startup (and a settings
+    /// save, which re-registers) must never fail over a notification.
+    /// </summary>
+    private void NotifyHotkeysFailed(List<string> gestures)
+    {
+        try
+        {
+            _tray?.Notify("ShotLog",
+                string.Format(Strings.Notify_HotkeyFailedFormat, string.Join(", ", gestures)));
+        }
+        catch { }
     }
 
     // ---- preset helpers ----

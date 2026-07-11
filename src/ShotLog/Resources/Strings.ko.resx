@@ -499,4 +499,7 @@
   <data name="Notify_CaptureFailed" xml:space="preserve">
     <value>캡처에 실패했습니다.</value>
   </data>
+  <data name="Notify_HotkeyFailedFormat" xml:space="preserve">
+    <value>다른 앱이 이미 쓰고 있는 단축키입니다: {0}. 설정에서 바꿔 주세요.</value>
+  </data>
 </root>
