@@ -1,0 +1,8 @@
+%%{init: {'theme':'neutral', 'flowchart':{'curve':'basis'}}}%%
+flowchart LR
+    A["손상된<br/>captures.json"] --> B{"Load 실패<br/>catch"}
+    B -->|"순진한 fail-soft"| C["빈 리스트"]
+    C --> D["다음 Save"]
+    D --> E["캡처 이력<br/>영구 삭제"]
+    B -->|"고친 뒤"| F["captures.corrupt-*.bak<br/>로 대피"]
+    F --> G["빈 리스트로 시작<br/>원본은 복구 가능"]
