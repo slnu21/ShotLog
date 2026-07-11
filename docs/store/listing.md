@@ -3,6 +3,7 @@
 Partner Center의 언어별 Store listing 입력에 사용하세요. 한국어/영어 두 버전을 제공합니다.
 
 - **앱 이름 / App name:** ShotLog
+- **스토어 제품 페이지 / Store product page:** https://apps.microsoft.com/detail/9PC70G3LNQ8Q (제품 ID `9PC70G3LNQ8Q`, 게시자 SlnU)
 - **카테고리 / Category:** 생산성 (Productivity) — 보조: 유틸리티 및 도구 (Utilities & tools)
 - **검색 키워드 / Search terms:** 스크린샷, 캡처, 메모, 마크다운, 노트, screenshot, capture, markdown, notes, annotate, screenshot organizer
 - **시스템 요구사항 / System requirements:** Windows 10 버전 1809(빌드 17763) 이상, x64
