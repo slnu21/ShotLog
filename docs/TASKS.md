@@ -11,12 +11,12 @@
 
 우선순위 = 위→아래.
 
-- [ ] **블로그 발행 파이프라인** — 원고 4편이 `docs/blog/` 에 있지만 **아직 아무 데도 발행되지 않았다.** 발행처는 `SlnU-blog`(Jekyll · GitHub Pages). 필요한 것:
-  - `_posts/YYYY-MM-DD-<slug>.md` 로 이관 + front matter(`title`·`date`(+0900)·`categories`·`tags`·`series`·`excerpt`)
-  - 이미지(`./images/*.png`, `../store/screenshots/ko/*.png`)를 호스팅 URL 로 교체
-  - `ko-02` 본문의 **Atlas ko-05 참조를 실제 URL 로 연결**(현재 산문 + HTML 주석 자리표시). 다른 저장소 글이라 상대경로가 해석되지 않는다.
-  - 참고: Atlas·Pulsar 기존 7편도 미이관이라 이 파이프라인 자체가 아직 없다. 한 번 만들면 전부에 재사용된다.
-- [ ] **Atlas `ko-05-microsoft-store.md` 역방향 링크** — 그 글 61행의 ShotLog 소개 불릿에 `ko-01-capture-gap` 링크 연결. `start` 저장소, 별도 커밋. **위 발행 파이프라인이 생긴 뒤에** 해야 링크가 유효하다.
+- [ ] **원고 4편 발행** — `docs/blog/` 의 원고는 **아직 발행되지 않았다.** 발행은 **웹 편집기에 직접 붙여넣는 수작업**이다(`SlnU-blog` Jekyll 저장소는 쓰지 않는다 — 웰컴 글만 있는 상태로 방치). 붙여넣을 때 손봐야 하는 것:
+  - **이미지** — 상대경로(`./images/*.png` · `../store/screenshots/ko/*.png`)는 웹에서 깨진다. 편집기에 업로드하고 경로를 갈아야 한다. 각 글 1행 HTML 주석이 그 자리표시.
+  - **중앙 정렬 Store CTA** — raw HTML(`<p align="center">`)이라 편집기에 따라 그대로 안 먹을 수 있다. 안 되면 링크 한 줄로 대체.
+  - **글 간 링크** — 스포크 3편이 허브(`ko-01`)를 산문으로 참조한다. 허브를 먼저 올리고 그 URL 로 채울 것.
+  - **`ko-02` 의 Atlas ko-05 참조** — 다른 저장소 글이라 상대경로가 없다. 산문 + HTML 주석으로 자리만 잡아 뒀으니 **이미 발행된 Atlas 글의 URL** 로 연결.
+- [ ] **Atlas `ko-05-microsoft-store.md` 역방향 링크** — 그 글 61행의 ShotLog 소개 불릿에 발행된 `ko-01-capture-gap` URL 연결. `start` 저장소 원고와 이미 발행된 글 양쪽 다. **ShotLog 소개글을 먼저 발행한 뒤에.**
 - [ ] **`docs/store/STORE_RELEASE.md` 에 게시 이력 섹션** — P2 글에서 "지금은 출시 문서 맨 위에 게시 이력을 적는다"고 썼는데, 실제로는 1.2.0.0 절에 산문으로만 있다. 버전 · 인증 통과일 · 게시일 표를 맨 위에 두는 게 글과도 맞고 다음 릴리스에도 맞다.
 - [ ] **WGC 캡처 백엔드** — `ICaptureService` 구현체는 `GdiCaptureService` 하나뿐. 전체화면 게임이 GDI 에서 검게 나오는 알려진 한계 때문에 seam 만 남겨 둔 상태. 실제로 `Windows.Graphics.Capture` 백엔드를 붙이면 "미리 비워 둔 자리"라는 블로그 글이 그때 성립한다(지금은 결말이 없어 글감에서 제외).
 - [ ] **`PrintWindow` 의 DWM 그림자 여백** — `GetWindowRect` 는 그림자를 포함한 사각형을 주므로 활성 창 캡처에 투명 여백이 생긴다. 해법인 `DWMWA_EXTENDED_FRAME_BOUNDS`(=9)와 `DwmGetWindowAttribute` 가 `Native.cs` 에 **선언만 돼 있고 쓰이지 않는다.**
