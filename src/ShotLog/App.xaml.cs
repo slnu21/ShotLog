@@ -438,6 +438,26 @@ public partial class App : Application
             sb.AppendLine($"hotkey parse Ctrl+Alt+S = {parsed}");
             Check(parsed, "hotkey gesture failed to parse");
 
+            // Store file mechanics, exercised against the scratch dir — never the real stores.
+            // These two are what stand between a corrupt file and a deleted one, and neither
+            // reports its own failure at runtime, so this is the only place they get checked.
+            string storeDir = Path.Combine(tmp, "store");
+            Directory.CreateDirectory(storeDir);
+            string probe = Path.Combine(storeDir, "probe.json");
+
+            Check(StoreFile.WriteAtomic(probe, "{\"v\":1}"), "atomic first write failed");
+            Check(File.Exists(probe) && File.ReadAllText(probe) == "{\"v\":1}", "atomic first write wrote wrong content");
+            Check(StoreFile.WriteAtomic(probe, "{\"v\":2}"), "atomic overwrite failed");
+            Check(File.ReadAllText(probe) == "{\"v\":2}", "atomic overwrite wrote wrong content");
+            Check(!File.Exists(probe + ".tmp"), "atomic write left a .tmp behind");
+
+            StoreFile.BackupCorrupt(probe);
+            var baks = Directory.GetFiles(storeDir, "probe.corrupt-*.bak");
+            Check(baks.Length == 1, $"expected 1 corrupt backup, got {baks.Length}");
+            Check(baks.Length == 1 && File.ReadAllText(baks[0]) == "{\"v\":2}", "corrupt backup lost the original content");
+            Check(File.Exists(probe), "corrupt backup removed the original");
+            sb.AppendLine($"store: atomic write ok, evacuation ok (baks={baks.Length})");
+
             if (File.Exists(res.MarkdownPath))
             {
                 string md = File.ReadAllText(res.MarkdownPath);

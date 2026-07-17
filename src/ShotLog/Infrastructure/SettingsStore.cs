@@ -40,20 +40,16 @@ public sealed class SettingsStore
         }
         catch
         {
+            // The trap captures.json was pulled out of, still set here: a corrupt settings.json
+            // silently became a default one, and App.EnsureDefaults() Save()s on every startup —
+            // so the reset was written straight back, taking every preset, hotkey and folder with
+            // it, indistinguishable from a first run. Evacuate the bad file so it stays recoverable.
+            // Best-effort: Load() must never throw (store IO rule).
+            StoreFile.BackupCorrupt(FilePath);
             Current = new AppSettings();
         }
     }
 
-    public void Save()
-    {
-        try
-        {
-            Directory.CreateDirectory(Dir);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(Current, JsonOptions));
-        }
-        catch
-        {
-            // Non-fatal; best-effort persistence.
-        }
-    }
+    /// <summary>Best-effort: never throws, and never truncates the live file (see <see cref="StoreFile"/>).</summary>
+    public void Save() => StoreFile.WriteAtomic(FilePath, JsonSerializer.Serialize(Current, JsonOptions));
 }

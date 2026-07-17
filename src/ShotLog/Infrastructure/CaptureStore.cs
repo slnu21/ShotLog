@@ -47,38 +47,13 @@ public sealed class CaptureStore
             // overwritten by the next Save() with an empty list — losing the whole
             // capture history. Preserve the bad file as a timestamped .bak first so it
             // stays recoverable. Best-effort: Load() must never throw (store IO rule).
-            BackupCorruptFile();
+            StoreFile.BackupCorrupt(FilePath);
             Items = new();
         }
     }
 
-    /// <summary>Copies a failed-to-parse captures.json aside so a later Save() can't erase it for good.</summary>
-    private static void BackupCorruptFile()
-    {
-        try
-        {
-            if (!File.Exists(FilePath)) return;
-            var bak = Path.Combine(Dir, $"captures.corrupt-{DateTime.Now:yyyyMMdd-HHmmss}.bak");
-            File.Copy(FilePath, bak, overwrite: true);
-        }
-        catch
-        {
-            // best-effort
-        }
-    }
-
-    public void Save()
-    {
-        try
-        {
-            Directory.CreateDirectory(Dir);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(Items, JsonOptions));
-        }
-        catch
-        {
-            // best-effort
-        }
-    }
+    /// <summary>Best-effort: never throws, and never truncates the live file (see <see cref="StoreFile"/>).</summary>
+    public void Save() => StoreFile.WriteAtomic(FilePath, JsonSerializer.Serialize(Items, JsonOptions));
 
     public void Add(CaptureRecord record) => Items.Add(record);
     public void Remove(CaptureRecord record) => Items.Remove(record);
