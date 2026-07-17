@@ -318,6 +318,9 @@ Their image files will be deleted too.</value>
   <data name="Inbox_MoveDoneFormat" xml:space="preserve">
     <value>Moved {0} capture(s).</value>
   </data>
+  <data name="Inbox_MovePartialFormat" xml:space="preserve">
+    <value>Moved {0} capture(s). {1} could not be moved — the file is in use, or the destination folder is not writable. Those were left in their previous preset.</value>
+  </data>
   <data name="Inbox_MoveNoPresets" xml:space="preserve">
     <value>No presets are defined. Add one in Settings first.</value>
   </data>
@@ -501,5 +504,8 @@ Example: Ctrl+Alt+S</value>
   </data>
   <data name="Notify_HotkeyFailedFormat" xml:space="preserve">
     <value>These hotkeys are already taken by another app: {0}. Change them in Settings.</value>
+  </data>
+  <data name="Clipboard_CopyFailed" xml:space="preserve">
+    <value>Could not copy to the clipboard — another app is holding it. Try again.</value>
   </data>
 </root>

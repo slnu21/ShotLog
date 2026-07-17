@@ -318,6 +318,9 @@
   <data name="Inbox_MoveDoneFormat" xml:space="preserve">
     <value>캡처 {0}개를 이동했습니다.</value>
   </data>
+  <data name="Inbox_MovePartialFormat" xml:space="preserve">
+    <value>캡처 {0}개를 이동했습니다. {1}개는 옮기지 못했습니다 — 파일이 사용 중이거나 대상 폴더에 쓸 수 없습니다. 해당 항목은 이전 프리셋에 그대로 두었습니다.</value>
+  </data>
   <data name="Inbox_MoveNoPresets" xml:space="preserve">
     <value>프리셋이 없습니다. 먼저 설정에서 추가하세요.</value>
   </data>
@@ -501,5 +504,8 @@
   </data>
   <data name="Notify_HotkeyFailedFormat" xml:space="preserve">
     <value>다른 앱이 이미 쓰고 있는 단축키입니다: {0}. 설정에서 바꿔 주세요.</value>
+  </data>
+  <data name="Clipboard_CopyFailed" xml:space="preserve">
+    <value>클립보드에 복사하지 못했습니다 — 다른 앱이 점유 중입니다. 다시 시도해 주세요.</value>
   </data>
 </root>

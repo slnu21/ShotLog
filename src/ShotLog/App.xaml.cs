@@ -257,9 +257,19 @@ public partial class App : Application
             var shot = _capture.CaptureActiveMonitor();
             try
             {
-                ClipboardHelper.CopyImage(shot.Image);
-                if (Settings.Current.NotifyOnCapture)
-                    _tray?.Notify("ShotLog", Strings.Notify_Clipboard);
+                // The clipboard is routinely held by another app (clipboard managers, RDP, Office).
+                // Announcing "captured to the clipboard" regardless left the user pasting whatever
+                // was there before and blaming the paste. A failure is reported even when the
+                // success chirp is switched off — NotifyOnCapture gates good news, not bad.
+                if (ClipboardHelper.CopyImage(shot.Image))
+                {
+                    if (Settings.Current.NotifyOnCapture)
+                        _tray?.Notify("ShotLog", Strings.Notify_Clipboard);
+                }
+                else
+                {
+                    NotifyClipboardFailed();
+                }
             }
             finally { shot.Image.Dispose(); }
         }
@@ -323,6 +333,16 @@ public partial class App : Application
     private void NotifyCaptureFailed()
     {
         try { _tray?.Notify("ShotLog", Strings.Notify_CaptureFailed); } catch { }
+    }
+
+    /// <summary>
+    /// The capture worked but the clipboard refused it — a different outcome from a failed capture,
+    /// and one the user must hear about, since the next paste will silently produce stale content.
+    /// Best-effort: must never throw back into a capture handler's catch.
+    /// </summary>
+    private void NotifyClipboardFailed()
+    {
+        try { _tray?.Notify("ShotLog", Strings.Clipboard_CopyFailed); } catch { }
     }
 
     // ---- management windows (single live instance each) ----

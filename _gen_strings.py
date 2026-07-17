@@ -96,6 +96,7 @@ DATA = [
     ("Inbox_MovePrompt", "Choose the destination preset.", "이동할 대상 프리셋을 선택하세요."),
     ("Inbox_MoveReplaceTags", "Replace tags with the preset's default tags", "태그를 프리셋 기본 태그로 교체"),
     ("Inbox_MoveDoneFormat", "Moved {0} capture(s).", "캡처 {0}개를 이동했습니다."),
+    ("Inbox_MovePartialFormat", "Moved {0} capture(s). {1} could not be moved — the file is in use, or the destination folder is not writable. Those were left in their previous preset.", "캡처 {0}개를 이동했습니다. {1}개는 옮기지 못했습니다 — 파일이 사용 중이거나 대상 폴더에 쓸 수 없습니다. 해당 항목은 이전 프리셋에 그대로 두었습니다."),
     ("Inbox_MoveNoPresets", "No presets are defined. Add one in Settings first.", "프리셋이 없습니다. 먼저 설정에서 추가하세요."),
     ("Inbox_TipCopy", "Copy image", "이미지 복사"),
     ("Inbox_TipAnnotate", "Annotate", "주석"),
@@ -161,6 +162,8 @@ DATA = [
     ("Notify_Clipboard", "Captured to the clipboard.", "클립보드에 캡처했습니다."),
     ("Notify_CaptureFailed", "Capture failed.", "캡처에 실패했습니다."),
     ("Notify_HotkeyFailedFormat", "These hotkeys are already taken by another app: {0}. Change them in Settings.", "다른 앱이 이미 쓰고 있는 단축키입니다: {0}. 설정에서 바꿔 주세요."),
+    # Surfaced from the tray (hotkey copy) and from the Inbox / QuickNote copy buttons alike.
+    ("Clipboard_CopyFailed", "Could not copy to the clipboard — another app is holding it. Try again.", "클립보드에 복사하지 못했습니다 — 다른 앱이 점유 중입니다. 다시 시도해 주세요."),
 ]
 
 RESX_HEADER = '''<?xml version="1.0" encoding="utf-8"?>

@@ -104,6 +104,7 @@ public static class Strings
     public static string Inbox_MovePrompt => G("Inbox_MovePrompt");
     public static string Inbox_MoveReplaceTags => G("Inbox_MoveReplaceTags");
     public static string Inbox_MoveDoneFormat => G("Inbox_MoveDoneFormat");
+    public static string Inbox_MovePartialFormat => G("Inbox_MovePartialFormat");
     public static string Inbox_MoveNoPresets => G("Inbox_MoveNoPresets");
     public static string Inbox_TipCopy => G("Inbox_TipCopy");
     public static string Inbox_TipAnnotate => G("Inbox_TipAnnotate");
@@ -165,4 +166,5 @@ public static class Strings
     public static string Notify_Clipboard => G("Notify_Clipboard");
     public static string Notify_CaptureFailed => G("Notify_CaptureFailed");
     public static string Notify_HotkeyFailedFormat => G("Notify_HotkeyFailedFormat");
+    public static string Clipboard_CopyFailed => G("Clipboard_CopyFailed");
 }
