@@ -102,6 +102,10 @@ public partial class App : Application
             return;
         }
 
+        // From here on the app is resident, so it needs a floor under it. Registered after the
+        // dev hooks above, which report through their own logs and exit.
+        InstallCrashHandlers();
+
         _single = new SingleInstance("ShotLog.SingleInstance.4af19c3e");
         if (!_single.IsFirstInstance)
         {
@@ -134,6 +138,66 @@ public partial class App : Application
         _tray.Show();
 
         RegisterHotkeys();
+    }
+
+    /// <summary>
+    /// The app had no floor under it: nothing subscribed to any of the three unhandled-exception
+    /// events, so a fault in a UI handler left no trace whatsoever. Some paths happened to survive —
+    /// the capture flows wrap everything in their own catch, which absorbs a fault raised while a
+    /// window loads and then blames it on the capture — but survival by accident, unrecorded, is not
+    /// a floor. Paths without such a catch (a click handler, a binding callback) get no such luck.
+    ///
+    /// So: record every escape to %APPDATA%\ShotLog\crash.log, and mark the dispatcher's Handled to
+    /// keep the tray alive on purpose rather than by coincidence. Staying up is the right trade here —
+    /// the stores are fail-soft and never throw, so an abandoned UI action leaves nothing corrupt
+    /// behind, while a vanished tray icon silently costs the user every hotkey until they notice.
+    /// </summary>
+    private void InstallCrashHandlers()
+    {
+        DispatcherUnhandledException += (_, args) =>
+        {
+            LogCrash("dispatcher", args.Exception);
+            NotifyCrash();
+            args.Handled = true;   // keep the tray alive
+        };
+
+        // Nothing can be rescued here — the runtime is already tearing down. Leave a record.
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+            LogCrash("appdomain", args.ExceptionObject as Exception);
+
+        System.Threading.Tasks.TaskScheduler.UnobservedTaskException += (_, args) =>
+        {
+            LogCrash("task", args.Exception);
+            args.SetObserved();
+        };
+    }
+
+    private static void LogCrash(string source, Exception? ex)
+    {
+        try
+        {
+            string dir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ShotLog");
+            Directory.CreateDirectory(dir);
+            string path = Path.Combine(dir, "crash.log");
+            // A fault on a repeating event must not fill the disk.
+            try { if (File.Exists(path) && new FileInfo(path).Length > 256 * 1024) File.Delete(path); }
+            catch { /* best-effort */ }
+            File.AppendAllText(path,
+                $"---- {DateTimeOffset.Now:yyyy-MM-dd HH:mm:ss} [{source}]{Environment.NewLine}{ex}{Environment.NewLine}{Environment.NewLine}");
+        }
+        catch { /* best-effort: the crash logger must never crash */ }
+    }
+
+    private bool _crashNotified;
+
+    /// <summary>Tells the user once per session that something broke and where to look. Once, because
+    /// a fault on a repeating event would otherwise notify on every occurrence.</summary>
+    private void NotifyCrash()
+    {
+        if (_crashNotified) return;
+        _crashNotified = true;
+        try { _tray?.Notify("ShotLog", Strings.Notify_Crash); } catch { }
     }
 
     private void RegisterHotkeys()

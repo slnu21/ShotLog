@@ -162,6 +162,7 @@ DATA = [
     ("Notify_Clipboard", "Captured to the clipboard.", "클립보드에 캡처했습니다."),
     ("Notify_CaptureFailed", "Capture failed.", "캡처에 실패했습니다."),
     ("Notify_SaveFailedFormat", "Could not save to {0}. Check the preset's folder in Settings.", "{0} 에 저장하지 못했습니다. 설정에서 프리셋 폴더를 확인해 주세요."),
+    ("Notify_Crash", "Something went wrong, but ShotLog is still running. Details are in crash.log.", "문제가 생겼지만 ShotLog 는 계속 실행 중입니다. 자세한 내용은 crash.log 에 있습니다."),
     ("Notify_HotkeyFailedFormat", "These hotkeys are already taken by another app: {0}. Change them in Settings.", "다른 앱이 이미 쓰고 있는 단축키입니다: {0}. 설정에서 바꿔 주세요."),
     # Surfaced from the tray (hotkey copy) and from the Inbox / QuickNote copy buttons alike.
     ("Clipboard_CopyFailed", "Could not copy to the clipboard — another app is holding it. Try again.", "클립보드에 복사하지 못했습니다 — 다른 앱이 점유 중입니다. 다시 시도해 주세요."),

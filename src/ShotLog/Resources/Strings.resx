@@ -505,6 +505,9 @@ Example: Ctrl+Alt+S</value>
   <data name="Notify_SaveFailedFormat" xml:space="preserve">
     <value>Could not save to {0}. Check the preset's folder in Settings.</value>
   </data>
+  <data name="Notify_Crash" xml:space="preserve">
+    <value>Something went wrong, but ShotLog is still running. Details are in crash.log.</value>
+  </data>
   <data name="Notify_HotkeyFailedFormat" xml:space="preserve">
     <value>These hotkeys are already taken by another app: {0}. Change them in Settings.</value>
   </data>
