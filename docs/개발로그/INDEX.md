@@ -4,6 +4,9 @@
 
 새 항목 추가 시: `docs/개발로그/YYYY-MM-DD-NN-<slug>.md` 생성 + 이 파일 상단(해당 날짜 섹션)에 한 줄 추가.
 
+## 2026-07-17
+- [(7) 견고성 후속 — 발행한 글이 고쳤다고 한 버그가 형제 코드에 살아 있었다 — 데브로그 (5)/ko-03-fail-soft 가 captures.json 에서 고친 silent data loss 체인이 SettingsStore 에 그대로 있었다. 게다가 EnsureDefaults 가 매 시작 무조건 Save 하므로 captures 보다 나빴다 — 손상 인지 즉시 프리셋·핫키가 영구 삭제. (3) 이 고친 "버려진 bool" 도 4곳 더: MoveCapture 가 실패해도 재태깅해 인덱스가 파일 위치를 거짓말하고, 클립보드 복사가 실패해도 "복사했습니다" 알림. 그 수정을 지켜야 할 --selftest 는 exists= 를 출력만 하고 단언하지 않아 RESULT=OK 가 거의 무의미 → 게이트부터 실화(WriteSidecar 무력화 주입으로 FAIL 나는 것 증명 후 되돌림). CaptureInstant 는 프리셋 폴더가 죽으면 영원히 무반응, 전역 예외 핸들러 0개 → crash.log, 맨 키 "S" 가 전역 핫키로 등록되던 것 차단. **측정으로 주장 2건 정정** — 핸들러 없어도 앱은 안 죽었고(캡처 플로우의 포괄 catch 가 삼킨 뒤 "캡처 실패"로 오보 중이라 바뀌는 건 *기록*이다), 인박스 LostFocus 데이터 손실은 UIA 로 반증(WPF 가 Close 때 커밋) — 추측으로 고쳤다면 없는 버그에 코드를 넣을 뻔](2026-07-17-01-robustness-followup.md)
+
 ## 2026-07-12
 - [(6) 블로그 P4 — 앱에게 시켰습니다, 자기 스크린샷을 직접 찍으라고 — 슬레이트 4편 완결. 테스트 프로젝트 0개짜리 앱이 스스로를 검증하고 릴리스 에셋까지 만드는 CLI 훅 네 개(--selftest·--screens·--genassets·--genicon). 창을 (-10000,-10000)에 띄워 RenderTargetBitmap 렌더 — Show() 직후 렌더하면 덜 그려진 프레임이라 UpdateLayout→Dispatcher(Loaded)→UpdateLayout 두 번 펌핑. APPX1619 는 정수 나눗셈이 71×125%=88.75 를 88 로 자른 것(89여야 함). 에셋이 코드라 한 줄 고치고 재실행하면 52종 전부 재생성. 논지: 낡으려면 앱이 먼저 낡아야 한다. 다이어그램 dev-hooks 동봉](2026-07-12-06-blog-dev-hooks-post.md)
 - [(5) 블로그 P3 — 절대 죽지 않게 만들었더니, 조용히 지웠습니다 — 제품 없이도 읽히는 유일한 글. "핫키·저장소 IO 에서 절대 throw 않는다"는 자기 원칙이 낳은 silent data loss: 손상 captures.json → Load 실패 → 빈 리스트 → 다음 Save 가 원장을 영구 삭제(첫 실행과 구별도 안 됨). 해법은 throw 가 아니라 .bak 대피 — fail-soft 는 "조용히 성공한 척"이 아니라 "조용히 훼손하지 않기". 실패 정책 비대칭(핫키는 침묵, 명시적 액션은 알림)과 이번에 찾은 핫키 등록 실패 버그 회수. 훅은 지어내지 않고 실제 경위(코드 리뷰 중 발견)로. 다이어그램 fail-soft-erase 동봉](2026-07-12-05-blog-fail-soft-post.md)
