@@ -34,7 +34,6 @@
 - [ ] **쓰이지 않는 문자열 키** — `Annot_Color` · `Annot_TextWatermark` · `Inbox_Annotate` · `Inbox_CopyButton` · `Inbox_DeleteButton` · `Inbox_OpenButton` · `Inbox_TagsWatermark`. (`Inbox_MoveDoneFormat` 은 `robustness-followup` 에서 연결했다 — 이동이 성공도 실패도 보고하지 않고 있었다.)
 - [ ] **`PrintWindow`(`Native.cs:72-74`) 에 `SetLastError=true` 누락** → 실패해도 진단 불가.
 - [ ] **arm64 선언만 있고 번들 안 됨** — `ShotLog.Package.wapproj` 가 arm64 구성을 선언하지만 `AppxBundlePlatforms` 는 x64 뿐.
-- [ ] **개인정보처리방침 `[연락처 이메일]` 자리표시자** — `STORE_RELEASE.md` 가 "제출 전 채울 것"이라 경고. 게시본(`https://slnu21.github.io/ShotLog/store/privacy-policy.html`) 실제 값 확인 필요.
 
 ### 실기 확인 결과 (2026-07-17) — 추측으로 고치지 않은 것들
 
@@ -42,13 +41,14 @@
 - [ ] **트레이 메뉴발 "활성 창 캡처" — 미검증** — `TrayIconService.cs:73` 의 클릭 핸들러가 도는 시점에 `ContextMenuStrip`(또는 NotifyIcon 의 소유자 창)이 전경일 수 있고, 그렇다면 `GdiCaptureService.cs:25` 의 `GetForegroundWindow()` 가 사용자의 창이 아닌 것을 준다. 같은 이유로 메뉴발 `CaptureInstant` 스크린샷에 닫히는 메뉴가 찍힐 수 있다. 라이브 데스크톱에서 트레이 메뉴를 자동으로 몰아야 해 비용 대비 가치가 낮아 미뤘다. **핫키 경로는 포커스를 안 뺏으므로 무관.**
 - [x] ~~인박스 `LostFocus` 커밋~~ — **반증됨.** `InboxWindow.xaml:120,157` 의 `UpdateSourceTrigger=LostFocus` 가 창을 닫을 때 커밋되지 않아 메모가 날아간다고 의심했으나, UI Automation 으로 메모를 넣고 **포커스를 쥔 채** `WindowPattern.Close()` 하니 `captures.json` 에 정상 저장됐다(넣은 직후엔 미저장 → 닫은 뒤 저장, 커밋 시점 명확). WPF 가 `Window.Close()` 때 `LostFocus` 를 발화한다. 고칠 것 없음.
 
+### 발행 · 기존 백로그
+
 - [ ] **원고 4편 발행** — `docs/blog/` 의 원고는 **아직 발행되지 않았다.** 발행은 **웹 편집기에 직접 붙여넣는 수작업**이다(`SlnU-blog` Jekyll 저장소는 쓰지 않는다 — 웰컴 글만 있는 상태로 방치). 붙여넣을 때 손봐야 하는 것:
   - **이미지** — 상대경로(`./images/*.png` · `../store/screenshots/ko/*.png`)는 웹에서 깨진다. 편집기에 업로드하고 경로를 갈아야 한다. 각 글 1행 HTML 주석이 그 자리표시.
   - **중앙 정렬 Store CTA** — raw HTML(`<p align="center">`)이라 편집기에 따라 그대로 안 먹을 수 있다. 안 되면 링크 한 줄로 대체.
   - **글 간 링크** — 스포크 3편이 허브(`ko-01`)를 산문으로 참조한다. 허브를 먼저 올리고 그 URL 로 채울 것.
   - **`ko-02` 의 Atlas ko-05 참조** — 다른 저장소 글이라 상대경로가 없다. 산문 + HTML 주석으로 자리만 잡아 뒀으니 **이미 발행된 Atlas 글의 URL** 로 연결.
 - [ ] **Atlas `ko-05-microsoft-store.md` 역방향 링크** — 그 글 61행의 ShotLog 소개 불릿에 발행된 `ko-01-capture-gap` URL 연결. `start` 저장소 원고와 이미 발행된 글 양쪽 다. **ShotLog 소개글을 먼저 발행한 뒤에.**
-- [ ] **`docs/store/STORE_RELEASE.md` 에 게시 이력 섹션** — P2 글에서 "지금은 출시 문서 맨 위에 게시 이력을 적는다"고 썼는데, 실제로는 1.2.0.0 절에 산문으로만 있다. 버전 · 인증 통과일 · 게시일 표를 맨 위에 두는 게 글과도 맞고 다음 릴리스에도 맞다.
 - [ ] **WGC 캡처 백엔드** — `ICaptureService` 구현체는 `GdiCaptureService` 하나뿐. 전체화면 게임이 GDI 에서 검게 나오는 알려진 한계 때문에 seam 만 남겨 둔 상태. 실제로 `Windows.Graphics.Capture` 백엔드를 붙이면 "미리 비워 둔 자리"라는 블로그 글이 그때 성립한다(지금은 결말이 없어 글감에서 제외).
 - [ ] **`PrintWindow` 의 DWM 그림자 여백** — `GetWindowRect` 는 그림자를 포함한 사각형을 주므로 활성 창 캡처에 투명 여백이 생긴다. 해법인 `DWMWA_EXTENDED_FRAME_BOUNDS`(=9)와 `DwmGetWindowAttribute` 가 `Native.cs` 에 **선언만 돼 있고 쓰이지 않는다.**
   - (2026-07-17 보강) 결함이 더 뚜렷하게 드러나는 자리는 **폴백 경로**다 — `GdiCaptureService.cs:43-45` 는 `PrintWindow` 실패 시 `CopyFromScreen` 으로 같은 사각형을 뜨는데, 그 여백에는 투명이 아니라 **뒤에 있던 바탕화면 픽셀**이 박혀 창 둘레에 잡동사니 테두리가 생긴다.

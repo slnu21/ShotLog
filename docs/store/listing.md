@@ -29,12 +29,16 @@ ShotLog는 "캡처하고, 메모하고, 한 번에 정리"를 위한 가벼운 �
 - 한국어/영어 UI — 설정에서 즉시 전환(시스템 자동 / 한국어 / English)
 - 로컬 전용 — 스크린샷과 메모는 내 기기에만 저장, 외부 전송·추적 없음
 
-### 이번 버전의 새로운 기능 (What's new) — v1.2.0
-글쓰기 내보내기를 실제 "초안 작성" 흐름에 맞게 다듬고, 안정성을 높였습니다.
-- 글쓰기 내보내기 — 이미지별 타임스탬프: **섹션 제목 / 이미지 아래 캡션 / 표시 안 함** 중에서 선택하고, `yyyy-MM-dd HH:mm:ss`처럼 날짜·시간 형식을 직접 지정(실시간 미리보기). 기존엔 시간만 고정 표시됐습니다.
-- 안정성: 캡처 실패 시 트레이 알림으로 알려주고, 캡처 기록 파일이 손상돼도 자동 백업으로 기록을 보호합니다.
+### 이번 버전의 새로운 기능 (What's new) — v1.3.0
+조용히 실패하던 자리들을 찾아 없앴습니다. 기록을 잃지 않는 쪽에 집중한 업데이트입니다.
+- **설정이 손상돼도 프리셋·단축키가 사라지지 않습니다** — 설정 파일이 깨지면 기본값으로 되돌아가며 그대로 덮어써졌습니다. 이제 원본을 먼저 백업해 두고, 저장이 중간에 끊겨도 기존 파일이 잘리지 않습니다.
+- **저장에 실패하면 알려 드립니다** — 프리셋 폴더의 드라이브를 분리했거나 폴더가 지워졌으면, 단축키를 눌러도 아무 일도 일어나지 않고 이유도 알 수 없었습니다. 이제 어느 폴더가 문제인지 알려 줍니다.
+- **"복사했습니다"가 사실일 때만 뜹니다** — 다른 앱이 클립보드를 쥐고 있어 복사가 실패해도 성공했다고 알리던 문제를 고쳤습니다.
+- **프리셋 이동이 정확해졌습니다** — 파일을 옮기지 못했는데 기록만 바뀌어 실제 위치와 어긋나던 문제를 고치고, 이동 결과를 알려 줍니다.
+- **단축키 설정이 안전해졌습니다** — 수식키 없이 글자 하나만 지정하면 그 키를 시스템 전체에서 가로채던 문제를 막고, 같은 단축키를 두 동작에 중복 지정하는 것도 미리 걸러 줍니다.
+- 문제가 생겨도 트레이에 계속 남아 있고, 원인은 로그로 남습니다.
 
-_이전 버전 v1.1.0: 글쓰기 내보내기 개선(메모 인라인 편집·이미지 너비·전체 선택/해제·출력 폴더 기억), 인박스 카드 개편·프리셋 이동, 설정 색상 피커. v1.0.0: 첫 출시(네 가지 캡처 모드, 프리셋, 인박스, Markdown 내보내기, 사이드카, 한국어/영어 UI)._
+_이전 버전 v1.2.0: 글쓰기 내보내기의 이미지별 타임스탬프(위치·형식 지정, 실시간 미리보기), 캡처 실패 트레이 알림, 손상된 캡처 기록 자동 백업. v1.1.0: 글쓰기 내보내기 개선(메모 인라인 편집·이미지 너비·전체 선택/해제·출력 폴더 기억), 인박스 카드 개편·프리셋 이동, 설정 색상 피커. v1.0.0: 첫 출시(네 가지 캡처 모드, 프리셋, 인박스, Markdown 내보내기, 사이드카, 한국어/영어 UI)._
 
 ---
 
@@ -57,11 +61,15 @@ ShotLog is a lightweight system-tray app for "capture, note, organize — in one
 - Korean & English UI — switch instantly in Settings (System auto / 한국어 / English)
 - Local-only: screenshots and notes are stored on your device — no uploads, no tracking
 
-### What's new — v1.2.0
-Compose & Export is now tuned for real drafting, plus a stability boost.
-- Compose & Export — per-image timestamp: choose **section heading / caption under the image / hidden**, and set your own date-time format like `yyyy-MM-dd HH:mm:ss` (live preview). Previously it only ever showed the time.
-- Stability: capture failures now surface as a tray notification, and a corrupt capture-index file is auto-backed-up so your history is never silently lost.
+### What's new — v1.3.0
+This one hunts down the places that used to fail quietly. It is all about not losing your work.
+- **A corrupt settings file no longer costs you your presets and hotkeys** — it used to fall back to defaults and overwrite the original. Now the original is backed up first, and a save that gets interrupted can't leave the file truncated.
+- **You're told when a save fails** — if the preset's folder was on a drive you unplugged, or the folder was deleted, the hotkey simply did nothing and never said why. Now it names the folder that's the problem.
+- **"Copied" only appears when it's true** — a clipboard held by another app used to still report success.
+- **Move-to-preset is honest** — a file that couldn't be moved no longer gets re-filed in the index anyway, and you get told what actually moved.
+- **Safer hotkey settings** — a single letter with no modifier used to bind globally and swallow that key everywhere; that's now refused, along with assigning one gesture to two actions.
+- If something does go wrong, the tray stays put and the cause is written to a log.
 
-_Previous v1.1.0: Compose & Export improvements (inline memo edit, image width, select all/clear, remembered output folder), redesigned Inbox cards & move-to-preset, Settings color picker. v1.0.0: initial release (four capture modes, presets, Inbox, Markdown export, sidecars, Korean & English UI)._
+_Previous v1.2.0: per-image timestamps in Compose & Export (placement, custom format, live preview), capture-failure tray notifications, auto-backup of a corrupt capture index. v1.1.0: Compose & Export improvements (inline memo edit, image width, select all/clear, remembered output folder), redesigned Inbox cards & move-to-preset, Settings color picker. v1.0.0: initial release (four capture modes, presets, Inbox, Markdown export, sidecars, Korean & English UI)._
 
 > 참고: 앱 UI는 **한국어/영어를 모두 지원**합니다(설정에서 즉시 전환, 기본은 시스템 언어 자동). 스크린샷은 `screenshots/ko` · `screenshots/en` 두 세트를 제공하니 Partner Center의 언어별 리스팅(ko-KR / en-US)에 각각 사용하세요.
