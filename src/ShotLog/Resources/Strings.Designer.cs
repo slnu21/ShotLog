@@ -165,6 +165,7 @@ public static class Strings
     public static string Notify_SavedFormat => G("Notify_SavedFormat");
     public static string Notify_Clipboard => G("Notify_Clipboard");
     public static string Notify_CaptureFailed => G("Notify_CaptureFailed");
+    public static string Notify_SaveFailedFormat => G("Notify_SaveFailedFormat");
     public static string Notify_HotkeyFailedFormat => G("Notify_HotkeyFailedFormat");
     public static string Clipboard_CopyFailed => G("Clipboard_CopyFailed");
 }

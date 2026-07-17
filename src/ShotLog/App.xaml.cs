@@ -217,12 +217,14 @@ public partial class App : Application
     /// <summary>Hotkey → capture the active monitor and save straight to the active preset (no UI, no focus steal).</summary>
     private void CaptureInstant()
     {
+        string folder = "";   // remembered for the failure message; "" = we never got that far
         try
         {
             var shot = _capture.CaptureActiveMonitor();
             try
             {
                 var preset = ActivePreset();
+                folder = preset.FolderPath;
                 var at = DateTimeOffset.Now;
                 string path = CaptureIO.SavePng(shot.Image, preset.FolderPath, at);
                 var rec = new CaptureRecord
@@ -246,7 +248,16 @@ public partial class App : Application
                 shot.Image.Dispose();
             }
         }
-        catch { /* never crash on a hotkey */ }
+        catch
+        {
+            // Still never rethrows — a hotkey must not crash the app. But it must not swallow the
+            // whole capture either: the dominant real cause is a preset folder that has gone away
+            // (drive unplugged, folder deleted, permission revoked), which throws out of SavePng's
+            // CreateDirectory. Silent meant the user pressed the hotkey forever, got nothing, and
+            // had no way to learn why. Name the folder so the fix is obvious.
+            if (string.IsNullOrEmpty(folder)) NotifyCaptureFailed();
+            else NotifySaveFailed(folder);
+        }
     }
 
     /// <summary>Hotkey → capture the active monitor straight to the clipboard (no save, no UI).</summary>
@@ -311,7 +322,10 @@ public partial class App : Application
         try
         {
             var bmp = _capture.CaptureActiveWindow();
+            // null = no foreground window, or its rect was unusable. An explicit user action that
+            // does nothing at all is indistinguishable from a broken hotkey, so say so.
             if (bmp != null) OpenQuickNote(bmp);
+            else NotifyCaptureFailed();
         }
         catch { NotifyCaptureFailed(); }
     }
@@ -333,6 +347,17 @@ public partial class App : Application
     private void NotifyCaptureFailed()
     {
         try { _tray?.Notify("ShotLog", Strings.Notify_CaptureFailed); } catch { }
+    }
+
+    /// <summary>
+    /// The capture worked but writing it to <paramref name="folder"/> did not. Reported even from the
+    /// instant hotkey, and never gated on NotifyOnCapture: that toggle silences the success chirp, and
+    /// a user who turned it off still needs to know their captures are going nowhere.
+    /// Best-effort: must never throw back into a capture handler's catch.
+    /// </summary>
+    private void NotifySaveFailed(string folder)
+    {
+        try { _tray?.Notify("ShotLog", string.Format(Strings.Notify_SaveFailedFormat, folder)); } catch { }
     }
 
     /// <summary>
