@@ -26,19 +26,25 @@ public sealed class HotkeyManager : IDisposable
         _source.AddHook(WndProc);
     }
 
-    /// <summary>Registers <paramref name="gesture"/> (e.g. "Ctrl+Alt+S"). Returns false on parse or OS failure (e.g. conflict).</summary>
-    public bool TryRegister(string gesture, Action callback)
+    /// <summary>Why a registration did not take. The two failures need different words to the user:
+    /// one is their gesture being unreadable, the other is another app already owning it.</summary>
+    public enum RegisterResult { Ok, BadGesture, Conflict }
+
+    /// <summary>Registers <paramref name="gesture"/> (e.g. "Ctrl+Alt+S").</summary>
+    public RegisterResult TryRegister(string gesture, Action callback)
     {
-        if (_disposed) return false;
-        if (!TryParse(gesture, out uint mods, out uint vk)) return false;
+        if (_disposed) return RegisterResult.BadGesture;
+        if (!TryParse(gesture, out uint mods, out uint vk)) return RegisterResult.BadGesture;
 
         int id = _nextId + 1;
+        // A plain false from the OS: some other app already owns this chord. No exception thrown,
+        // no callback ever fires — see NotifyHotkeysFailed in App.
         if (!Native.RegisterHotKey(_source.Handle, id, mods | Native.MOD_NOREPEAT, vk))
-            return false;
+            return RegisterResult.Conflict;
 
         _nextId = id;
         _actions[id] = callback;
-        return true;
+        return RegisterResult.Ok;
     }
 
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -72,6 +78,11 @@ public sealed class HotkeyManager : IDisposable
                 default: return false;
             }
         }
+
+        // Refuse a bare key. RegisterHotKey accepts one happily, and it binds globally: a lone "S"
+        // typed into the hotkey box handed ShotLog every S keypress in every app, system-wide, and
+        // the only way out was editing settings.json by hand.
+        if (mods == 0) return false;
 
         if (!TryParseKey(parts[^1], out Key key)) return false;
         int v = KeyInterop.VirtualKeyFromKey(key);

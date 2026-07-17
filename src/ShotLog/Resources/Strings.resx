@@ -440,7 +440,12 @@ Their image files will be deleted too.</value>
   </data>
   <data name="Settings_InvalidHotkeyFormat" xml:space="preserve">
     <value>Invalid hotkey: {0}
+A hotkey needs at least one modifier (Ctrl / Alt / Shift / Win).
 Example: Ctrl+Alt+S</value>
+  </data>
+  <data name="Settings_DuplicateHotkeyFormat" xml:space="preserve">
+    <value>The same hotkey is assigned to more than one action: {0}
+Give each action its own gesture.</value>
   </data>
   <data name="Settings_AutoStartLockedTip" xml:space="preserve">
     <value>Enable ShotLog in Task Manager &gt; Startup apps.</value>
@@ -510,6 +515,9 @@ Example: Ctrl+Alt+S</value>
   </data>
   <data name="Notify_HotkeyFailedFormat" xml:space="preserve">
     <value>These hotkeys are already taken by another app: {0}. Change them in Settings.</value>
+  </data>
+  <data name="Notify_HotkeyMalformedFormat" xml:space="preserve">
+    <value>These hotkeys could not be understood: {0}. Fix them in Settings.</value>
   </data>
   <data name="Clipboard_CopyFailed" xml:space="preserve">
     <value>Could not copy to the clipboard — another app is holding it. Try again.</value>

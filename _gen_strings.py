@@ -137,7 +137,8 @@ DATA = [
     ("Settings_HkShortWindow", "Active window", "활성 창"),
     ("Settings_HkShortInbox", "Inbox", "인박스"),
     ("Settings_HkShortClipboard", "Clipboard", "클립보드"),
-    ("Settings_InvalidHotkeyFormat", "Invalid hotkey: {0}\nExample: Ctrl+Alt+S", "올바르지 않은 단축키: {0}\n예: Ctrl+Alt+S"),
+    ("Settings_InvalidHotkeyFormat", "Invalid hotkey: {0}\nA hotkey needs at least one modifier (Ctrl / Alt / Shift / Win).\nExample: Ctrl+Alt+S", "올바르지 않은 단축키: {0}\n수식키(Ctrl / Alt / Shift / Win)가 최소 하나 필요합니다.\n예: Ctrl+Alt+S"),
+    ("Settings_DuplicateHotkeyFormat", "The same hotkey is assigned to more than one action: {0}\nGive each action its own gesture.", "같은 단축키가 여러 동작에 할당됐습니다: {0}\n동작마다 다른 제스처를 지정해 주세요."),
     ("Settings_AutoStartLockedTip", "Enable ShotLog in Task Manager > Startup apps.", "작업 관리자 > 시작프로그램에서 ShotLog를 켜야 합니다."),
     # Annotation editor
     ("Annot_Title", "ShotLog — Annotate", "ShotLog — 주석"),
@@ -164,6 +165,9 @@ DATA = [
     ("Notify_SaveFailedFormat", "Could not save to {0}. Check the preset's folder in Settings.", "{0} 에 저장하지 못했습니다. 설정에서 프리셋 폴더를 확인해 주세요."),
     ("Notify_Crash", "Something went wrong, but ShotLog is still running. Details are in crash.log.", "문제가 생겼지만 ShotLog 는 계속 실행 중입니다. 자세한 내용은 crash.log 에 있습니다."),
     ("Notify_HotkeyFailedFormat", "These hotkeys are already taken by another app: {0}. Change them in Settings.", "다른 앱이 이미 쓰고 있는 단축키입니다: {0}. 설정에서 바꿔 주세요."),
+    # Distinct from the above: the gesture never parsed, so no other app is involved. Only reachable
+    # via a hand-edited settings.json, since Settings refuses to save one.
+    ("Notify_HotkeyMalformedFormat", "These hotkeys could not be understood: {0}. Fix them in Settings.", "이해할 수 없는 단축키입니다: {0}. 설정에서 고쳐 주세요."),
     # Surfaced from the tray (hotkey copy) and from the Inbox / QuickNote copy buttons alike.
     ("Clipboard_CopyFailed", "Could not copy to the clipboard — another app is holding it. Try again.", "클립보드에 복사하지 못했습니다 — 다른 앱이 점유 중입니다. 다시 시도해 주세요."),
 ]

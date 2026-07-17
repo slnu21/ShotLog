@@ -145,6 +145,7 @@ public static class Strings
     public static string Settings_HkShortInbox => G("Settings_HkShortInbox");
     public static string Settings_HkShortClipboard => G("Settings_HkShortClipboard");
     public static string Settings_InvalidHotkeyFormat => G("Settings_InvalidHotkeyFormat");
+    public static string Settings_DuplicateHotkeyFormat => G("Settings_DuplicateHotkeyFormat");
     public static string Settings_AutoStartLockedTip => G("Settings_AutoStartLockedTip");
     public static string Annot_Title => G("Annot_Title");
     public static string Annot_Select => G("Annot_Select");
@@ -168,5 +169,6 @@ public static class Strings
     public static string Notify_SaveFailedFormat => G("Notify_SaveFailedFormat");
     public static string Notify_Crash => G("Notify_Crash");
     public static string Notify_HotkeyFailedFormat => G("Notify_HotkeyFailedFormat");
+    public static string Notify_HotkeyMalformedFormat => G("Notify_HotkeyMalformedFormat");
     public static string Clipboard_CopyFailed => G("Clipboard_CopyFailed");
 }

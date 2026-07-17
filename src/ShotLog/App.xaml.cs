@@ -206,12 +206,16 @@ public partial class App : Application
         var mgr = new HotkeyManager();
         _hotkeys = mgr;
         var s = Settings.Current;
-        var failed = new List<string>();
+        var conflicted = new List<string>();
+        var malformed = new List<string>();
 
         void Register(string gesture, Action action)
         {
-            if (!mgr.TryRegister(gesture, () => Dispatcher.Invoke(action)))
-                failed.Add(gesture);
+            switch (mgr.TryRegister(gesture, () => Dispatcher.Invoke(action)))
+            {
+                case HotkeyManager.RegisterResult.Conflict: conflicted.Add(gesture); break;
+                case HotkeyManager.RegisterResult.BadGesture: malformed.Add(gesture); break;
+            }
         }
 
         Register(s.InstantHotkey, CaptureInstant);
@@ -221,7 +225,27 @@ public partial class App : Application
         Register(s.ClipboardHotkey, CaptureInstantToClipboard);
         Register(s.InboxHotkey, ShowInbox);
 
-        if (failed.Count > 0) NotifyHotkeysFailed(failed);
+        // Two different problems with two different fixes, so don't tell the user it's the one
+        // it isn't: "another app took it" is wrong advice for a gesture that never parsed.
+        if (conflicted.Count > 0) NotifyHotkeysFailed(conflicted);
+        if (malformed.Count > 0) NotifyHotkeysMalformed(malformed);
+    }
+
+    /// <summary>
+    /// A gesture the parser can't read — no other app is involved, so the "already taken" wording
+    /// would send the user hunting for a conflict that isn't there. Settings refuses to save one,
+    /// so reaching here means a hand-edited settings.json, or a gesture that was legal under an
+    /// older build's rules (a bare key, before modifiers were required).
+    /// Best-effort, for the same reason as NotifyHotkeysFailed.
+    /// </summary>
+    private void NotifyHotkeysMalformed(List<string> gestures)
+    {
+        try
+        {
+            _tray?.Notify("ShotLog",
+                string.Format(Strings.Notify_HotkeyMalformedFormat, string.Join(", ", gestures)));
+        }
+        catch { }
     }
 
     /// <summary>
@@ -544,8 +568,11 @@ public partial class App : Application
             Check(res.ImageCount == 1, $"expected 1 exported image, got {res.ImageCount}");
 
             bool parsed = HotkeyManager.TryParse("Ctrl+Alt+S", out _, out _);
-            sb.AppendLine($"hotkey parse Ctrl+Alt+S = {parsed}");
+            bool bareRejected = !HotkeyManager.TryParse("S", out _, out _);
+            sb.AppendLine($"hotkey parse Ctrl+Alt+S = {parsed}, bare \"S\" rejected = {bareRejected}");
             Check(parsed, "hotkey gesture failed to parse");
+            // Regressing this hands ShotLog every press of one key, in every app, system-wide.
+            Check(bareRejected, "a bare key was accepted as a global hotkey");
 
             // Store file mechanics, exercised against the scratch dir — never the real stores.
             // These two are what stand between a corrupt file and a deleted one, and neither

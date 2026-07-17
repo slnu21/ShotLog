@@ -108,6 +108,23 @@ public partial class SettingsWindow : Window
             return;
         }
 
+        // Two actions on one chord: the second RegisterHotKey silently loses and the user is left
+        // guessing which action they get. Compare the parsed (modifiers, key) rather than the text,
+        // so "Ctrl+Alt+S" and "Alt+Ctrl+S" are seen as the same gesture. Everything parses by here —
+        // the check above returned otherwise.
+        var duplicates = gestures
+            .Select(g => { HotkeyManager.TryParse(g.Value, out uint m, out uint v); return (g.Label, Chord: (m, v)); })
+            .GroupBy(x => x.Chord)
+            .Where(grp => grp.Count() > 1)
+            .Select(grp => string.Join(" = ", grp.Select(x => x.Label)))
+            .ToList();
+        if (duplicates.Count > 0)
+        {
+            MessageWindow.Alert(this, string.Format(Strings.Settings_DuplicateHotkeyFormat, string.Join("\n", duplicates)),
+                Strings.Dialog_Title, DialogKind.Warn);
+            return;
+        }
+
         // Presets (drop empty rows; fill a default folder for name-only rows).
         var models = _presets.Where(p => !p.IsEmpty).Select(p => p.ToModel()).ToList();
         foreach (var m in models)
