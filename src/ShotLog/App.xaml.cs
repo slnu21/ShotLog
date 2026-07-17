@@ -102,6 +102,10 @@ public partial class App : Application
             return;
         }
 
+        // From here on the app is resident, so it needs a floor under it. Registered after the
+        // dev hooks above, which report through their own logs and exit.
+        InstallCrashHandlers();
+
         _single = new SingleInstance("ShotLog.SingleInstance.4af19c3e");
         if (!_single.IsFirstInstance)
         {
@@ -136,18 +140,82 @@ public partial class App : Application
         RegisterHotkeys();
     }
 
+    /// <summary>
+    /// The app had no floor under it: nothing subscribed to any of the three unhandled-exception
+    /// events, so a fault in a UI handler left no trace whatsoever. Some paths happened to survive —
+    /// the capture flows wrap everything in their own catch, which absorbs a fault raised while a
+    /// window loads and then blames it on the capture — but survival by accident, unrecorded, is not
+    /// a floor. Paths without such a catch (a click handler, a binding callback) get no such luck.
+    ///
+    /// So: record every escape to %APPDATA%\ShotLog\crash.log, and mark the dispatcher's Handled to
+    /// keep the tray alive on purpose rather than by coincidence. Staying up is the right trade here —
+    /// the stores are fail-soft and never throw, so an abandoned UI action leaves nothing corrupt
+    /// behind, while a vanished tray icon silently costs the user every hotkey until they notice.
+    /// </summary>
+    private void InstallCrashHandlers()
+    {
+        DispatcherUnhandledException += (_, args) =>
+        {
+            LogCrash("dispatcher", args.Exception);
+            NotifyCrash();
+            args.Handled = true;   // keep the tray alive
+        };
+
+        // Nothing can be rescued here — the runtime is already tearing down. Leave a record.
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+            LogCrash("appdomain", args.ExceptionObject as Exception);
+
+        System.Threading.Tasks.TaskScheduler.UnobservedTaskException += (_, args) =>
+        {
+            LogCrash("task", args.Exception);
+            args.SetObserved();
+        };
+    }
+
+    private static void LogCrash(string source, Exception? ex)
+    {
+        try
+        {
+            string dir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ShotLog");
+            Directory.CreateDirectory(dir);
+            string path = Path.Combine(dir, "crash.log");
+            // A fault on a repeating event must not fill the disk.
+            try { if (File.Exists(path) && new FileInfo(path).Length > 256 * 1024) File.Delete(path); }
+            catch { /* best-effort */ }
+            File.AppendAllText(path,
+                $"---- {DateTimeOffset.Now:yyyy-MM-dd HH:mm:ss} [{source}]{Environment.NewLine}{ex}{Environment.NewLine}{Environment.NewLine}");
+        }
+        catch { /* best-effort: the crash logger must never crash */ }
+    }
+
+    private bool _crashNotified;
+
+    /// <summary>Tells the user once per session that something broke and where to look. Once, because
+    /// a fault on a repeating event would otherwise notify on every occurrence.</summary>
+    private void NotifyCrash()
+    {
+        if (_crashNotified) return;
+        _crashNotified = true;
+        try { _tray?.Notify("ShotLog", Strings.Notify_Crash); } catch { }
+    }
+
     private void RegisterHotkeys()
     {
         _hotkeys?.Dispose();
         var mgr = new HotkeyManager();
         _hotkeys = mgr;
         var s = Settings.Current;
-        var failed = new List<string>();
+        var conflicted = new List<string>();
+        var malformed = new List<string>();
 
         void Register(string gesture, Action action)
         {
-            if (!mgr.TryRegister(gesture, () => Dispatcher.Invoke(action)))
-                failed.Add(gesture);
+            switch (mgr.TryRegister(gesture, () => Dispatcher.Invoke(action)))
+            {
+                case HotkeyManager.RegisterResult.Conflict: conflicted.Add(gesture); break;
+                case HotkeyManager.RegisterResult.BadGesture: malformed.Add(gesture); break;
+            }
         }
 
         Register(s.InstantHotkey, CaptureInstant);
@@ -157,7 +225,27 @@ public partial class App : Application
         Register(s.ClipboardHotkey, CaptureInstantToClipboard);
         Register(s.InboxHotkey, ShowInbox);
 
-        if (failed.Count > 0) NotifyHotkeysFailed(failed);
+        // Two different problems with two different fixes, so don't tell the user it's the one
+        // it isn't: "another app took it" is wrong advice for a gesture that never parsed.
+        if (conflicted.Count > 0) NotifyHotkeysFailed(conflicted);
+        if (malformed.Count > 0) NotifyHotkeysMalformed(malformed);
+    }
+
+    /// <summary>
+    /// A gesture the parser can't read — no other app is involved, so the "already taken" wording
+    /// would send the user hunting for a conflict that isn't there. Settings refuses to save one,
+    /// so reaching here means a hand-edited settings.json, or a gesture that was legal under an
+    /// older build's rules (a bare key, before modifiers were required).
+    /// Best-effort, for the same reason as NotifyHotkeysFailed.
+    /// </summary>
+    private void NotifyHotkeysMalformed(List<string> gestures)
+    {
+        try
+        {
+            _tray?.Notify("ShotLog",
+                string.Format(Strings.Notify_HotkeyMalformedFormat, string.Join(", ", gestures)));
+        }
+        catch { }
     }
 
     /// <summary>
@@ -217,12 +305,14 @@ public partial class App : Application
     /// <summary>Hotkey → capture the active monitor and save straight to the active preset (no UI, no focus steal).</summary>
     private void CaptureInstant()
     {
+        string folder = "";   // remembered for the failure message; "" = we never got that far
         try
         {
             var shot = _capture.CaptureActiveMonitor();
             try
             {
                 var preset = ActivePreset();
+                folder = preset.FolderPath;
                 var at = DateTimeOffset.Now;
                 string path = CaptureIO.SavePng(shot.Image, preset.FolderPath, at);
                 var rec = new CaptureRecord
@@ -246,7 +336,16 @@ public partial class App : Application
                 shot.Image.Dispose();
             }
         }
-        catch { /* never crash on a hotkey */ }
+        catch
+        {
+            // Still never rethrows — a hotkey must not crash the app. But it must not swallow the
+            // whole capture either: the dominant real cause is a preset folder that has gone away
+            // (drive unplugged, folder deleted, permission revoked), which throws out of SavePng's
+            // CreateDirectory. Silent meant the user pressed the hotkey forever, got nothing, and
+            // had no way to learn why. Name the folder so the fix is obvious.
+            if (string.IsNullOrEmpty(folder)) NotifyCaptureFailed();
+            else NotifySaveFailed(folder);
+        }
     }
 
     /// <summary>Hotkey → capture the active monitor straight to the clipboard (no save, no UI).</summary>
@@ -257,9 +356,19 @@ public partial class App : Application
             var shot = _capture.CaptureActiveMonitor();
             try
             {
-                ClipboardHelper.CopyImage(shot.Image);
-                if (Settings.Current.NotifyOnCapture)
-                    _tray?.Notify("ShotLog", Strings.Notify_Clipboard);
+                // The clipboard is routinely held by another app (clipboard managers, RDP, Office).
+                // Announcing "captured to the clipboard" regardless left the user pasting whatever
+                // was there before and blaming the paste. A failure is reported even when the
+                // success chirp is switched off — NotifyOnCapture gates good news, not bad.
+                if (ClipboardHelper.CopyImage(shot.Image))
+                {
+                    if (Settings.Current.NotifyOnCapture)
+                        _tray?.Notify("ShotLog", Strings.Notify_Clipboard);
+                }
+                else
+                {
+                    NotifyClipboardFailed();
+                }
             }
             finally { shot.Image.Dispose(); }
         }
@@ -301,7 +410,10 @@ public partial class App : Application
         try
         {
             var bmp = _capture.CaptureActiveWindow();
+            // null = no foreground window, or its rect was unusable. An explicit user action that
+            // does nothing at all is indistinguishable from a broken hotkey, so say so.
             if (bmp != null) OpenQuickNote(bmp);
+            else NotifyCaptureFailed();
         }
         catch { NotifyCaptureFailed(); }
     }
@@ -323,6 +435,27 @@ public partial class App : Application
     private void NotifyCaptureFailed()
     {
         try { _tray?.Notify("ShotLog", Strings.Notify_CaptureFailed); } catch { }
+    }
+
+    /// <summary>
+    /// The capture worked but writing it to <paramref name="folder"/> did not. Reported even from the
+    /// instant hotkey, and never gated on NotifyOnCapture: that toggle silences the success chirp, and
+    /// a user who turned it off still needs to know their captures are going nowhere.
+    /// Best-effort: must never throw back into a capture handler's catch.
+    /// </summary>
+    private void NotifySaveFailed(string folder)
+    {
+        try { _tray?.Notify("ShotLog", string.Format(Strings.Notify_SaveFailedFormat, folder)); } catch { }
+    }
+
+    /// <summary>
+    /// The capture worked but the clipboard refused it — a different outcome from a failed capture,
+    /// and one the user must hear about, since the next paste will silently produce stale content.
+    /// Best-effort: must never throw back into a capture handler's catch.
+    /// </summary>
+    private void NotifyClipboardFailed()
+    {
+        try { _tray?.Notify("ShotLog", Strings.Clipboard_CopyFailed); } catch { }
     }
 
     // ---- management windows (single live instance each) ----
@@ -376,23 +509,42 @@ public partial class App : Application
         w.Topmost = false;
     }
 
+    /// <summary>
+    /// Headless verification of the capture → save PNG → sidecar → Markdown export pipeline.
+    /// Every step is asserted, not merely printed: this log is the project's only verification gate,
+    /// so it has to be able to report failure. RESULT=OK is written only when every check passed;
+    /// otherwise RESULT=FAIL lists what broke. Several steps below swallow their own errors
+    /// (WriteSidecar, the stores), which is exactly why their effects are checked here instead.
+    /// Runs before the stores are constructed (see OnStartup), so App.Settings / App.Captures are
+    /// still null on this path — nothing reached from here may read them.
+    /// </summary>
     private void RunSelfTestAndExit()
     {
         var sb = new StringBuilder();
+        var failures = new List<string>();
+        void Check(bool ok, string what) { if (!ok) failures.Add(what); }
+
         string logDir = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ShotLog");
         try
         {
+            // Start from an empty scratch dir so the counts below mean something on a re-run.
+            string tmp = Path.Combine(Path.GetTempPath(), "ShotLog-selftest");
+            try { if (Directory.Exists(tmp)) Directory.Delete(tmp, recursive: true); } catch { /* best-effort */ }
+
             var cap = new GdiCaptureService();
             var shot = cap.CaptureActiveMonitor();
             sb.AppendLine($"monitor: {shot.PxWidth}x{shot.PxHeight} px @ scale {shot.Scale}");
+            Check(shot.PxWidth > 0 && shot.PxHeight > 0, "monitor geometry is empty");
 
-            string tmp = Path.Combine(Path.GetTempPath(), "ShotLog-selftest");
             string shotsDir = Path.Combine(tmp, "shots");
             var at = DateTimeOffset.Now;
             string png = CaptureIO.SavePng(shot.Image, shotsDir, at);
             shot.Image.Dispose();
-            sb.AppendLine($"png: {png} exists={File.Exists(png)} bytes={new FileInfo(png).Length}");
+            long pngBytes = File.Exists(png) ? new FileInfo(png).Length : 0;
+            sb.AppendLine($"png: {png} exists={File.Exists(png)} bytes={pngBytes}");
+            Check(File.Exists(png), "png not written");
+            Check(pngBytes > 0, "png is empty");
 
             var rec = new CaptureRecord
             {
@@ -407,14 +559,54 @@ public partial class App : Application
             CaptureIO.WriteSidecar(rec);
             string side = Path.ChangeExtension(png, ".md");
             sb.AppendLine($"sidecar: {side} exists={File.Exists(side)}");
+            Check(File.Exists(side), "sidecar not written");
 
             string outRoot = Path.Combine(tmp, "export");
             var res = MarkdownExporter.Export(new[] { rec }, "셀프 테스트 기록", outRoot, new ExportOptions { IncludeFrontMatter = false });
             sb.AppendLine($"markdown: {res.MarkdownPath} exists={File.Exists(res.MarkdownPath)} images={res.ImageCount}");
-            sb.AppendLine($"hotkey parse Ctrl+Alt+S = {HotkeyManager.TryParse("Ctrl+Alt+S", out _, out _)}");
-            sb.AppendLine("----- generated markdown -----");
-            sb.AppendLine(File.ReadAllText(res.MarkdownPath));
-            sb.AppendLine("RESULT=OK");
+            Check(File.Exists(res.MarkdownPath), "markdown not written");
+            Check(res.ImageCount == 1, $"expected 1 exported image, got {res.ImageCount}");
+
+            bool parsed = HotkeyManager.TryParse("Ctrl+Alt+S", out _, out _);
+            bool bareRejected = !HotkeyManager.TryParse("S", out _, out _);
+            sb.AppendLine($"hotkey parse Ctrl+Alt+S = {parsed}, bare \"S\" rejected = {bareRejected}");
+            Check(parsed, "hotkey gesture failed to parse");
+            // Regressing this hands ShotLog every press of one key, in every app, system-wide.
+            Check(bareRejected, "a bare key was accepted as a global hotkey");
+
+            // Store file mechanics, exercised against the scratch dir — never the real stores.
+            // These two are what stand between a corrupt file and a deleted one, and neither
+            // reports its own failure at runtime, so this is the only place they get checked.
+            string storeDir = Path.Combine(tmp, "store");
+            Directory.CreateDirectory(storeDir);
+            string probe = Path.Combine(storeDir, "probe.json");
+
+            Check(StoreFile.WriteAtomic(probe, "{\"v\":1}"), "atomic first write failed");
+            Check(File.Exists(probe) && File.ReadAllText(probe) == "{\"v\":1}", "atomic first write wrote wrong content");
+            Check(StoreFile.WriteAtomic(probe, "{\"v\":2}"), "atomic overwrite failed");
+            Check(File.ReadAllText(probe) == "{\"v\":2}", "atomic overwrite wrote wrong content");
+            Check(!File.Exists(probe + ".tmp"), "atomic write left a .tmp behind");
+
+            StoreFile.BackupCorrupt(probe);
+            var baks = Directory.GetFiles(storeDir, "probe.corrupt-*.bak");
+            Check(baks.Length == 1, $"expected 1 corrupt backup, got {baks.Length}");
+            Check(baks.Length == 1 && File.ReadAllText(baks[0]) == "{\"v\":2}", "corrupt backup lost the original content");
+            Check(File.Exists(probe), "corrupt backup removed the original");
+            sb.AppendLine($"store: atomic write ok, evacuation ok (baks={baks.Length})");
+
+            if (File.Exists(res.MarkdownPath))
+            {
+                string md = File.ReadAllText(res.MarkdownPath);
+                sb.AppendLine("----- generated markdown -----");
+                sb.AppendLine(md);
+                // The document is the product here — a file that exists but lost the memo or the
+                // image link is a failure the "exists" checks above would happily call a pass.
+                Check(md.Contains("셀프테스트 메모"), "memo missing from exported markdown");
+                Check(md.Contains("images/"), "image link missing from exported markdown");
+                Check(md.Contains("테스트"), "tags missing from exported markdown");
+            }
+
+            sb.AppendLine(failures.Count == 0 ? "RESULT=OK" : "RESULT=FAIL " + string.Join(" | ", failures));
         }
         catch (Exception ex)
         {

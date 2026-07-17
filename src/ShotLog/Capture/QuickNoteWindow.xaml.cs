@@ -209,7 +209,12 @@ public partial class QuickNoteWindow : Window
         }
     }
 
-    private void OnCopy(object sender, RoutedEventArgs e) => ClipboardHelper.CopyImage(_bmp);
+    private void OnCopy(object sender, RoutedEventArgs e)
+    {
+        // Explicit action: a clipboard held by another app must not look like a successful copy.
+        if (!ClipboardHelper.CopyImage(_bmp))
+            MessageWindow.Alert(this, Strings.Clipboard_CopyFailed, Strings.Dialog_Title, DialogKind.Warn);
+    }
 
     private void OnAnnotate(object sender, RoutedEventArgs e)
     {

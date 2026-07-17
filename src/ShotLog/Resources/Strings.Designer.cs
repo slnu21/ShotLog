@@ -104,6 +104,7 @@ public static class Strings
     public static string Inbox_MovePrompt => G("Inbox_MovePrompt");
     public static string Inbox_MoveReplaceTags => G("Inbox_MoveReplaceTags");
     public static string Inbox_MoveDoneFormat => G("Inbox_MoveDoneFormat");
+    public static string Inbox_MovePartialFormat => G("Inbox_MovePartialFormat");
     public static string Inbox_MoveNoPresets => G("Inbox_MoveNoPresets");
     public static string Inbox_TipCopy => G("Inbox_TipCopy");
     public static string Inbox_TipAnnotate => G("Inbox_TipAnnotate");
@@ -144,6 +145,7 @@ public static class Strings
     public static string Settings_HkShortInbox => G("Settings_HkShortInbox");
     public static string Settings_HkShortClipboard => G("Settings_HkShortClipboard");
     public static string Settings_InvalidHotkeyFormat => G("Settings_InvalidHotkeyFormat");
+    public static string Settings_DuplicateHotkeyFormat => G("Settings_DuplicateHotkeyFormat");
     public static string Settings_AutoStartLockedTip => G("Settings_AutoStartLockedTip");
     public static string Annot_Title => G("Annot_Title");
     public static string Annot_Select => G("Annot_Select");
@@ -164,5 +166,9 @@ public static class Strings
     public static string Notify_SavedFormat => G("Notify_SavedFormat");
     public static string Notify_Clipboard => G("Notify_Clipboard");
     public static string Notify_CaptureFailed => G("Notify_CaptureFailed");
+    public static string Notify_SaveFailedFormat => G("Notify_SaveFailedFormat");
+    public static string Notify_Crash => G("Notify_Crash");
     public static string Notify_HotkeyFailedFormat => G("Notify_HotkeyFailedFormat");
+    public static string Notify_HotkeyMalformedFormat => G("Notify_HotkeyMalformedFormat");
+    public static string Clipboard_CopyFailed => G("Clipboard_CopyFailed");
 }

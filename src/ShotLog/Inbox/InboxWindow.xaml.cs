@@ -145,12 +145,16 @@ public partial class InboxWindow : Window
     {
         if (((FrameworkElement)sender).Tag is not InboxItemVM vm) return;
         if (!File.Exists(vm.ImagePath)) return;
+        bool ok = false;
         try
         {
             using var bmp = new System.Drawing.Bitmap(vm.ImagePath);
-            ClipboardHelper.CopyImage(bmp);
+            ok = ClipboardHelper.CopyImage(bmp);
         }
-        catch { /* ignore */ }
+        catch { /* ok stays false */ }
+        // Clipboard contention is routine (clipboard managers, RDP, Office). Clicking Copy is an
+        // explicit action, so a silent no-op leaves the user pasting whatever was there before.
+        if (!ok) MessageWindow.Alert(this, Strings.Clipboard_CopyFailed, Strings.Dialog_Title, DialogKind.Warn);
     }
 
     private void OnOpenFolder(object sender, RoutedEventArgs e)
@@ -190,16 +194,33 @@ public partial class InboxWindow : Window
             _settings.Save();
         }
 
+        // MoveCapture returns false and leaves ImagePath alone when the PNG can't be moved (file in
+        // use, destination not writable, source already gone). Re-tagging the record regardless would
+        // make the index claim a preset the file isn't filed under, and would rewrite the sidecar at
+        // the old path under the new preset's name. Only re-tag what actually moved.
+        int moved = 0, failed = 0;
         foreach (var vm in sel)
         {
-            CaptureIO.MoveCapture(vm.Record, target.FolderPath, _settings.Current.SidecarEnabled);
+            if (!CaptureIO.MoveCapture(vm.Record, target.FolderPath, _settings.Current.SidecarEnabled))
+            {
+                failed++;
+                continue;
+            }
             vm.Record.PresetId = target.Id;
             vm.Record.PresetName = target.Name;
             if (replaceTags) vm.Record.Tags = new List<string>(target.DefaultTags);
             if (_settings.Current.SidecarEnabled) CaptureIO.WriteSidecar(vm.Record);
+            moved++;
         }
         _captures.Save();
         ReloadList();
+
+        if (failed > 0)
+            MessageWindow.Alert(this, string.Format(Strings.Inbox_MovePartialFormat, moved, failed),
+                Strings.Inbox_MoveTitle, DialogKind.Warn);
+        else
+            MessageWindow.Alert(this, string.Format(Strings.Inbox_MoveDoneFormat, moved),
+                Strings.Inbox_MoveTitle, DialogKind.Info);
     }
 
     // ---- inline tag editing (chips <-> editor) ----
