@@ -52,9 +52,24 @@ public sealed class SingleInstance : IDisposable
     public void Dispose()
     {
         _running = false;
-        try { _signal.Set(); } catch { /* waking the listener to exit */ }
-        _listener?.Join(1000);
-        _signal.Dispose();
+
+        // Only the first instance has a listener to wake. A second instance reaching here has
+        // already called SignalFirstInstance(); setting the shared, named, auto-reset event a
+        // second time on its way out handed the first instance a phantom "show the Inbox".
+        if (_owns)
+        {
+            try { _signal.Set(); } catch { /* waking the listener to exit */ }
+        }
+
+        bool listenerStopped = _listener == null || _listener.Join(1000);
+
+        // Disposing the event out from under a listener still parked in WaitOne throws
+        // ObjectDisposedException on that background thread — an unhandled crash on the way out.
+        // The Join can genuinely time out: the listener's handler blocks on Dispatcher.Invoke, and
+        // the UI thread it waits for is the one sitting right here. If it didn't stop, leave the
+        // handle be; the process is exiting and the OS reclaims it either way.
+        if (listenerStopped) _signal.Dispose();
+
         if (_owns)
         {
             try { _mutex.ReleaseMutex(); } catch { /* not owned anymore */ }
