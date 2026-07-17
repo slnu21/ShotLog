@@ -376,23 +376,42 @@ public partial class App : Application
         w.Topmost = false;
     }
 
+    /// <summary>
+    /// Headless verification of the capture → save PNG → sidecar → Markdown export pipeline.
+    /// Every step is asserted, not merely printed: this log is the project's only verification gate,
+    /// so it has to be able to report failure. RESULT=OK is written only when every check passed;
+    /// otherwise RESULT=FAIL lists what broke. Several steps below swallow their own errors
+    /// (WriteSidecar, the stores), which is exactly why their effects are checked here instead.
+    /// Runs before the stores are constructed (see OnStartup), so App.Settings / App.Captures are
+    /// still null on this path — nothing reached from here may read them.
+    /// </summary>
     private void RunSelfTestAndExit()
     {
         var sb = new StringBuilder();
+        var failures = new List<string>();
+        void Check(bool ok, string what) { if (!ok) failures.Add(what); }
+
         string logDir = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ShotLog");
         try
         {
+            // Start from an empty scratch dir so the counts below mean something on a re-run.
+            string tmp = Path.Combine(Path.GetTempPath(), "ShotLog-selftest");
+            try { if (Directory.Exists(tmp)) Directory.Delete(tmp, recursive: true); } catch { /* best-effort */ }
+
             var cap = new GdiCaptureService();
             var shot = cap.CaptureActiveMonitor();
             sb.AppendLine($"monitor: {shot.PxWidth}x{shot.PxHeight} px @ scale {shot.Scale}");
+            Check(shot.PxWidth > 0 && shot.PxHeight > 0, "monitor geometry is empty");
 
-            string tmp = Path.Combine(Path.GetTempPath(), "ShotLog-selftest");
             string shotsDir = Path.Combine(tmp, "shots");
             var at = DateTimeOffset.Now;
             string png = CaptureIO.SavePng(shot.Image, shotsDir, at);
             shot.Image.Dispose();
-            sb.AppendLine($"png: {png} exists={File.Exists(png)} bytes={new FileInfo(png).Length}");
+            long pngBytes = File.Exists(png) ? new FileInfo(png).Length : 0;
+            sb.AppendLine($"png: {png} exists={File.Exists(png)} bytes={pngBytes}");
+            Check(File.Exists(png), "png not written");
+            Check(pngBytes > 0, "png is empty");
 
             var rec = new CaptureRecord
             {
@@ -407,14 +426,31 @@ public partial class App : Application
             CaptureIO.WriteSidecar(rec);
             string side = Path.ChangeExtension(png, ".md");
             sb.AppendLine($"sidecar: {side} exists={File.Exists(side)}");
+            Check(File.Exists(side), "sidecar not written");
 
             string outRoot = Path.Combine(tmp, "export");
             var res = MarkdownExporter.Export(new[] { rec }, "셀프 테스트 기록", outRoot, new ExportOptions { IncludeFrontMatter = false });
             sb.AppendLine($"markdown: {res.MarkdownPath} exists={File.Exists(res.MarkdownPath)} images={res.ImageCount}");
-            sb.AppendLine($"hotkey parse Ctrl+Alt+S = {HotkeyManager.TryParse("Ctrl+Alt+S", out _, out _)}");
-            sb.AppendLine("----- generated markdown -----");
-            sb.AppendLine(File.ReadAllText(res.MarkdownPath));
-            sb.AppendLine("RESULT=OK");
+            Check(File.Exists(res.MarkdownPath), "markdown not written");
+            Check(res.ImageCount == 1, $"expected 1 exported image, got {res.ImageCount}");
+
+            bool parsed = HotkeyManager.TryParse("Ctrl+Alt+S", out _, out _);
+            sb.AppendLine($"hotkey parse Ctrl+Alt+S = {parsed}");
+            Check(parsed, "hotkey gesture failed to parse");
+
+            if (File.Exists(res.MarkdownPath))
+            {
+                string md = File.ReadAllText(res.MarkdownPath);
+                sb.AppendLine("----- generated markdown -----");
+                sb.AppendLine(md);
+                // The document is the product here — a file that exists but lost the memo or the
+                // image link is a failure the "exists" checks above would happily call a pass.
+                Check(md.Contains("셀프테스트 메모"), "memo missing from exported markdown");
+                Check(md.Contains("images/"), "image link missing from exported markdown");
+                Check(md.Contains("테스트"), "tags missing from exported markdown");
+            }
+
+            sb.AppendLine(failures.Count == 0 ? "RESULT=OK" : "RESULT=FAIL " + string.Join(" | ", failures));
         }
         catch (Exception ex)
         {
