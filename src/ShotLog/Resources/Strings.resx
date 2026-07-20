@@ -394,7 +394,7 @@ Their image files will be deleted too.</value>
     <value>Capture to clipboard</value>
   </data>
   <data name="Settings_HotkeyHint" xml:space="preserve">
-    <value>Format: Ctrl+Alt+S, Ctrl+Shift+1 …  (applies on save)</value>
+    <value>Click a field and press the shortcut · Esc cancels · Backspace clears (blank = off)</value>
   </data>
   <data name="Settings_ExportSection" xml:space="preserve">
     <value>Export</value>
@@ -450,6 +450,27 @@ Give each action its own gesture.</value>
   <data name="Settings_AutoStartLockedTip" xml:space="preserve">
     <value>Enable ShotLog in Task Manager &gt; Startup apps.</value>
   </data>
+  <data name="Hotkey_PressKeys" xml:space="preserve">
+    <value>Press keys…</value>
+  </data>
+  <data name="Hotkey_NotSet" xml:space="preserve">
+    <value>Not set</value>
+  </data>
+  <data name="Hotkey_ClearTip" xml:space="preserve">
+    <value>Clear this hotkey (Backspace)</value>
+  </data>
+  <data name="Hotkey_NeedsModifier" xml:space="preserve">
+    <value>Hold Ctrl, Alt, Shift or Win as well — a plain key cannot be a global shortcut.</value>
+  </data>
+  <data name="Hotkey_DuplicateFormat" xml:space="preserve">
+    <value>Same as “{0}”.</value>
+  </data>
+  <data name="Hotkey_TakenByOtherApp" xml:space="preserve">
+    <value>Another app is already using this shortcut.</value>
+  </data>
+  <data name="Hotkey_WinKeyWarning" xml:space="preserve">
+    <value>Windows may keep this shortcut for itself.</value>
+  </data>
   <data name="Annot_Title" xml:space="preserve">
     <value>ShotLog — Annotate</value>
   </data>
@@ -500,6 +521,9 @@ Give each action its own gesture.</value>
   </data>
   <data name="Notify_SavedFormat" xml:space="preserve">
     <value>{0} · {1} saved (add note {2})</value>
+  </data>
+  <data name="Notify_SavedNoHotkeyFormat" xml:space="preserve">
+    <value>{0} · {1} saved</value>
   </data>
   <data name="Notify_Clipboard" xml:space="preserve">
     <value>Captured to the clipboard.</value>

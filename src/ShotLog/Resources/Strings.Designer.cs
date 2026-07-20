@@ -147,6 +147,13 @@ public static class Strings
     public static string Settings_InvalidHotkeyFormat => G("Settings_InvalidHotkeyFormat");
     public static string Settings_DuplicateHotkeyFormat => G("Settings_DuplicateHotkeyFormat");
     public static string Settings_AutoStartLockedTip => G("Settings_AutoStartLockedTip");
+    public static string Hotkey_PressKeys => G("Hotkey_PressKeys");
+    public static string Hotkey_NotSet => G("Hotkey_NotSet");
+    public static string Hotkey_ClearTip => G("Hotkey_ClearTip");
+    public static string Hotkey_NeedsModifier => G("Hotkey_NeedsModifier");
+    public static string Hotkey_DuplicateFormat => G("Hotkey_DuplicateFormat");
+    public static string Hotkey_TakenByOtherApp => G("Hotkey_TakenByOtherApp");
+    public static string Hotkey_WinKeyWarning => G("Hotkey_WinKeyWarning");
     public static string Annot_Title => G("Annot_Title");
     public static string Annot_Select => G("Annot_Select");
     public static string Annot_Pen => G("Annot_Pen");
@@ -164,6 +171,7 @@ public static class Strings
     public static string Export_Untitled => G("Export_Untitled");
     public static string Sidecar_Time => G("Sidecar_Time");
     public static string Notify_SavedFormat => G("Notify_SavedFormat");
+    public static string Notify_SavedNoHotkeyFormat => G("Notify_SavedNoHotkeyFormat");
     public static string Notify_Clipboard => G("Notify_Clipboard");
     public static string Notify_CaptureFailed => G("Notify_CaptureFailed");
     public static string Notify_SaveFailedFormat => G("Notify_SaveFailedFormat");

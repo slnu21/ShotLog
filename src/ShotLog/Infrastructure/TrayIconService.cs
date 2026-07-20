@@ -54,6 +54,19 @@ public sealed class TrayIconService : IDisposable
         _icon.ShowBalloonTip(2500);
     }
 
+    /// <summary>
+    /// The gestures to show beside the menu items. The tray is the one place a mouse-only user
+    /// meets these actions, so naming the hotkey there is how they find out there is one — the
+    /// post-capture balloon only reaches someone who already knew.
+    /// </summary>
+    public void SetHotkeyLabels(TrayHotkeyLabels labels)
+    {
+        _labels = labels;
+        RebuildMenu();
+    }
+
+    private TrayHotkeyLabels _labels = new();
+
     /// <summary>Rebuilds the context menu with current resource strings (e.g. after a language change).</summary>
     public void RebuildMenu()
     {
@@ -66,18 +79,32 @@ public sealed class TrayIconService : IDisposable
     {
         // '&' is a mnemonic prefix in WinForms menus; double it so it renders literally.
         static string M(string s) => s.Replace("&", "&&");
+
+        // A blank gesture means the user switched that hotkey off, so show nothing rather than an
+        // empty shortcut column.
+        ToolStripMenuItem Item(string text, string gesture, Action raise)
+        {
+            var item = new ToolStripMenuItem(M(text), null, (_, __) => raise());
+            if (!string.IsNullOrWhiteSpace(gesture))
+            {
+                item.ShortcutKeyDisplayString = gesture;
+                item.ShowShortcutKeys = true;
+            }
+            return item;
+        }
+
         var menu = new ContextMenuStrip();
-        menu.Items.Add(new ToolStripMenuItem(M(Strings.Tray_CaptureMonitor), null, (_, __) => CaptureMonitorRequested?.Invoke(this, EventArgs.Empty)));
-        menu.Items.Add(new ToolStripMenuItem(M(Strings.Tray_CaptureNote), null, (_, __) => CaptureNoteRequested?.Invoke(this, EventArgs.Empty)));
-        menu.Items.Add(new ToolStripMenuItem(M(Strings.Tray_CaptureRegion), null, (_, __) => CaptureRegionRequested?.Invoke(this, EventArgs.Empty)));
-        menu.Items.Add(new ToolStripMenuItem(M(Strings.Tray_CaptureWindow), null, (_, __) => CaptureWindowRequested?.Invoke(this, EventArgs.Empty)));
-        menu.Items.Add(new ToolStripMenuItem(M(Strings.Tray_CaptureClipboard), null, (_, __) => CaptureClipboardRequested?.Invoke(this, EventArgs.Empty)));
+        menu.Items.Add(Item(Strings.Tray_CaptureMonitor, _labels.Instant, () => CaptureMonitorRequested?.Invoke(this, EventArgs.Empty)));
+        menu.Items.Add(Item(Strings.Tray_CaptureNote, _labels.Note, () => CaptureNoteRequested?.Invoke(this, EventArgs.Empty)));
+        menu.Items.Add(Item(Strings.Tray_CaptureRegion, _labels.Region, () => CaptureRegionRequested?.Invoke(this, EventArgs.Empty)));
+        menu.Items.Add(Item(Strings.Tray_CaptureWindow, _labels.Window, () => CaptureWindowRequested?.Invoke(this, EventArgs.Empty)));
+        menu.Items.Add(Item(Strings.Tray_CaptureClipboard, _labels.Clipboard, () => CaptureClipboardRequested?.Invoke(this, EventArgs.Empty)));
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add(new ToolStripMenuItem(M(Strings.Tray_Inbox), null, (_, __) => InboxRequested?.Invoke(this, EventArgs.Empty)));
-        menu.Items.Add(new ToolStripMenuItem(M(Strings.Tray_Compose), null, (_, __) => ComposeRequested?.Invoke(this, EventArgs.Empty)));
+        menu.Items.Add(Item(Strings.Tray_Inbox, _labels.Inbox, () => InboxRequested?.Invoke(this, EventArgs.Empty)));
+        menu.Items.Add(Item(Strings.Tray_Compose, "", () => ComposeRequested?.Invoke(this, EventArgs.Empty)));
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add(new ToolStripMenuItem(M(Strings.Tray_Settings), null, (_, __) => SettingsRequested?.Invoke(this, EventArgs.Empty)));
-        menu.Items.Add(new ToolStripMenuItem(M(Strings.Tray_Exit), null, (_, __) => ExitRequested?.Invoke(this, EventArgs.Empty)));
+        menu.Items.Add(Item(Strings.Tray_Settings, "", () => SettingsRequested?.Invoke(this, EventArgs.Empty)));
+        menu.Items.Add(Item(Strings.Tray_Exit, "", () => ExitRequested?.Invoke(this, EventArgs.Empty)));
         return menu;
     }
 

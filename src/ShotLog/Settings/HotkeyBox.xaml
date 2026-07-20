@@ -1,0 +1,27 @@
+<UserControl x:Class="ShotLog.Settings.HotkeyBox"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Focusable="True" IsTabStop="True" FocusVisualStyle="{x:Null}"
+             InputMethod.IsInputMethodEnabled="False">
+  <StackPanel>
+    <Border x:Name="Field" Background="{StaticResource Field}" BorderBrush="{StaticResource Border}"
+            BorderThickness="1" CornerRadius="8" Cursor="Hand"
+            PreviewMouseLeftButtonDown="OnFieldClick">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <TextBlock x:Name="Display" Grid.Column="0" Margin="10,8" VerticalAlignment="Center"
+                   TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+        <!-- Kept out of the focus path so Tab steps cleanly out of the whole control rather than
+             into its clear button, which would end recording without leaving the field. -->
+        <Button x:Name="ClearBtn" Grid.Column="1" Style="{StaticResource IconBtn}"
+                Width="26" Height="26" Margin="0,2,3,2" Content="✕"
+                Focusable="False" IsTabStop="False"
+                Visibility="Collapsed" Click="OnClearClick"/>
+      </Grid>
+    </Border>
+    <TextBlock x:Name="Status" FontSize="11" Margin="2,4,0,0" Visibility="Collapsed"/>
+  </StackPanel>
+</UserControl>

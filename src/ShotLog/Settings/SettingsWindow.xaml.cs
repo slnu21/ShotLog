@@ -36,12 +36,14 @@ public partial class SettingsWindow : Window
         foreach (var p in s.Presets) _presets.Add(PresetEditVM.From(p));
         PresetList.ItemsSource = _presets;
 
-        InstantBox.Text = s.InstantHotkey;
-        NoteBox.Text = s.NoteHotkey;
-        RegionBox.Text = s.RegionHotkey;
-        WindowBox.Text = s.WindowHotkey;
-        ClipboardBox.Text = s.ClipboardHotkey;
-        InboxBox.Text = s.InboxHotkey;
+        InstantBox.Gesture = s.InstantHotkey;
+        NoteBox.Gesture = s.NoteHotkey;
+        RegionBox.Gesture = s.RegionHotkey;
+        WindowBox.Gesture = s.WindowHotkey;
+        ClipboardBox.Gesture = s.ClipboardHotkey;
+        InboxBox.Gesture = s.InboxHotkey;
+        foreach (var (_, box) in HotkeyFields()) box.GestureChanged += (_, __) => RevalidateHotkeys();
+        RevalidateHotkeys();
 
         ExportRootBox.Text = string.IsNullOrWhiteSpace(s.ExportRoot) ? App.ExportRoot() : s.ExportRoot;
         SidecarCheck.IsChecked = s.SidecarEnabled;
@@ -88,18 +90,70 @@ public partial class SettingsWindow : Window
         if (dlg.ShowDialog() == WinForms.DialogResult.OK) ExportRootBox.Text = dlg.SelectedPath;
     }
 
+    /// <summary>
+    /// Every hotkey field with the short label used to name it in messages. An enumeration rather
+    /// than six named fields so per-preset hotkeys can join the same validation without rewriting it.
+    /// </summary>
+    private IEnumerable<(string Label, HotkeyBox Box)> HotkeyFields()
+    {
+        yield return (Strings.Settings_HkShortInstant, InstantBox);
+        yield return (Strings.Settings_HkShortNote, NoteBox);
+        yield return (Strings.Settings_HkShortRegion, RegionBox);
+        yield return (Strings.Settings_HkShortWindow, WindowBox);
+        yield return (Strings.Settings_HkShortClipboard, ClipboardBox);
+        yield return (Strings.Settings_HkShortInbox, InboxBox);
+    }
+
+    /// <summary>
+    /// Live per-field verdicts, so a bad chord is answered while the user is still looking at it
+    /// rather than by a modal on Save and a tray balloon after the window closed.
+    ///
+    /// Duplicates are judged before the availability probe, and that order matters: the app's own
+    /// registered chords would otherwise come back "in use by another app", blaming a stranger for
+    /// the user's own Region hotkey. Only the probe needs HoldsChord — a duplicate is already local.
+    /// </summary>
+    private void RevalidateHotkeys()
+    {
+        var fields = HotkeyFields().ToList();
+        var parsed = new Dictionary<HotkeyBox, (uint Mods, uint Vk)>();
+        foreach (var (_, box) in fields)
+            if (HotkeyManager.TryParse(box.Gesture ?? "", out uint m, out uint v)) parsed[box] = (m, v);
+
+        foreach (var (_, box) in fields)
+        {
+            if (!parsed.TryGetValue(box, out var chord)) { box.SetStatus(DialogKind.Info, null); continue; }
+
+            string? clash = fields
+                .Where(f => !ReferenceEquals(f.Box, box) && parsed.TryGetValue(f.Box, out var c) && c == chord)
+                .Select(f => f.Label)
+                .FirstOrDefault();
+            if (clash != null)
+            {
+                box.SetStatus(DialogKind.Warn, string.Format(Strings.Hotkey_DuplicateFormat, clash));
+                continue;
+            }
+
+            // Advisory, not a verdict: RegisterHotKey takes Win+Shift+X and refuses Win+L, and we
+            // cannot tell which from here.
+            if ((chord.Mods & Native.MOD_WIN) != 0)
+            {
+                box.SetStatus(DialogKind.Warn, Strings.Hotkey_WinKeyWarning);
+                continue;
+            }
+
+            bool free = App.HoldsChord(chord.Mods, chord.Vk) || HotkeyManager.IsAvailable(box.Gesture!);
+            box.SetStatus(free ? DialogKind.Info : DialogKind.Warn, free ? null : Strings.Hotkey_TakenByOtherApp);
+        }
+    }
+
     private void OnSave(object sender, RoutedEventArgs e)
     {
-        // Validate hotkeys before committing anything.
-        var gestures = new (string Label, string Value)[]
-        {
-            (Strings.Settings_HkShortInstant, InstantBox.Text),
-            (Strings.Settings_HkShortNote, NoteBox.Text),
-            (Strings.Settings_HkShortRegion, RegionBox.Text),
-            (Strings.Settings_HkShortWindow, WindowBox.Text),
-            (Strings.Settings_HkShortClipboard, ClipboardBox.Text),
-            (Strings.Settings_HkShortInbox, InboxBox.Text),
-        };
+        // Validate hotkeys before committing anything. Blank means "this hotkey is off", so it is
+        // excluded from both checks below rather than treated as an unreadable gesture.
+        var gestures = HotkeyFields()
+            .Select(f => (f.Label, Value: f.Box.Gesture ?? ""))
+            .Where(g => !string.IsNullOrWhiteSpace(g.Value))
+            .ToArray();
         var invalid = gestures.Where(g => !HotkeyManager.TryParse(g.Value, out _, out _)).Select(g => g.Label).ToList();
         if (invalid.Count > 0)
         {
@@ -152,12 +206,13 @@ public partial class SettingsWindow : Window
         s.Presets = models;
         if (models.All(p => p.Id != s.ActivePresetId)) s.ActivePresetId = models[0].Id;
 
-        s.InstantHotkey = InstantBox.Text.Trim();
-        s.NoteHotkey = NoteBox.Text.Trim();
-        s.RegionHotkey = RegionBox.Text.Trim();
-        s.WindowHotkey = WindowBox.Text.Trim();
-        s.ClipboardHotkey = ClipboardBox.Text.Trim();
-        s.InboxHotkey = InboxBox.Text.Trim();
+        // Already canonical and trimmed — the recorder is the only thing that writes these.
+        s.InstantHotkey = InstantBox.Gesture ?? "";
+        s.NoteHotkey = NoteBox.Gesture ?? "";
+        s.RegionHotkey = RegionBox.Gesture ?? "";
+        s.WindowHotkey = WindowBox.Gesture ?? "";
+        s.ClipboardHotkey = ClipboardBox.Gesture ?? "";
+        s.InboxHotkey = InboxBox.Gesture ?? "";
 
         s.ExportRoot = ExportRootBox.Text.Trim();
         s.SidecarEnabled = SidecarCheck.IsChecked == true;
