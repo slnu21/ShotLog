@@ -31,16 +31,17 @@ This runs the full capture → save PNG → write `.md` sidecar → export Markd
 
 **`App.xaml.cs` is the orchestrator.** It is the tray-resident `Application` entry point. It owns two static stores (`App.Settings`, `App.Captures`), wires the tray menu and global hotkeys to capture flows, and manages the windows. Start here to understand any flow.
 
-**Four capture flows**, each starting from a hotkey or tray item:
+**Five capture flows**, each starting from a hotkey or tray item:
 - **Instant** (`CaptureInstant`) — captures the cursor's monitor and saves straight to the active preset with no UI and no focus steal. All exceptions are swallowed (a hotkey must never crash the app).
 - **Memo** (`CaptureMonitorWithNote`) — captures, then opens `QuickNoteWindow` to add memo/tags before saving.
 - **Region** (`CaptureRegion`) — captures, opens `RegionSelectWindow` to crop, then `QuickNoteWindow`.
 - **Window** (`CaptureActiveWindow`) — `PrintWindow` of the foreground window, then `QuickNoteWindow`.
+- **Clipboard** (`CaptureInstantToClipboard`) — captures to the clipboard only; writes no file and touches no preset.
 
 **Data model** (`Models/`):
 - `CaptureRecord` — the authoritative link between a PNG (`ImagePath`) and its note (`Memo`, `Tags`). `PresetName` is denormalized on purpose so a row still reads correctly if the preset is later renamed/deleted.
 - `Preset` — a named save destination (folder + accent color + default tags), shown as a chip at capture time.
-- `AppSettings` — presets, the five hotkey gesture strings, export root, and toggles (sidecar, notify, autostart).
+- `AppSettings` — presets, the six hotkey gesture strings (instant / memo / region / window / clipboard / inbox), export root, and toggles (sidecar, notify, autostart). **An empty gesture means that hotkey is switched off** — `RegisterHotkeys` skips it rather than reporting it as malformed.
 
 **Persistence** — two JSON files under `%APPDATA%\ShotLog\`, each managed by a store with best-effort IO (every read/write is wrapped in try/catch and never throws):
 - `settings.json` ↔ `SettingsStore` / `AppSettings`
@@ -52,7 +53,11 @@ Records are reference types: mutate one in place, then call `Save()`. Beyond the
 
 **Capture backend is abstracted** behind `ICaptureService`. The only implementation is `GdiCaptureService` (GDI `CopyFromScreen` + `PrintWindow`). The interface exists so a `Windows.Graphics.Capture` backend (for exclusive-fullscreen games, which can come back black under GDI) can be slotted in later. `MonitorShot` carries pixel geometry + DPI scale so a region can be cropped from a full-monitor capture.
 
-**Native interop** lives in `Infrastructure/Native.cs` (P/Invoke). `MonitorHelper` resolves the cursor's monitor geometry in **physical pixels for capture** and **DIPs for window placement** — keep that distinction when touching capture or window positioning. `HotkeyManager` registers global hotkeys against a message-only window and parses gesture strings like `"Ctrl+Alt+S"`.
+**Native interop** lives in `Infrastructure/Native.cs` (P/Invoke). `MonitorHelper` resolves the cursor's monitor geometry in **physical pixels for capture** and **DIPs for window placement** — keep that distinction when touching capture or window positioning. `HotkeyManager` registers global hotkeys against a message-only window and parses gesture strings like `"Ctrl+Alt+S"`. It also emits them (`Canonicalize`, kept beside `TryParse` so the two vocabularies cannot drift), probes whether a chord is free (`IsAvailable`, on its own static probe window), and can hand the whole set back to the OS and take it again (`Suspend`/`Resume`).
+
+**Hotkeys are recorded, not typed.** `Settings/HotkeyBox.xaml` is the field: it captures a real key press and writes a canonical gesture string, so `SettingsWindow` still reads and writes plain strings. The control is deliberately dumb — all policy (duplicate detection, availability probing, excluding chords this process already owns) lives in `SettingsWindow.RevalidateHotkeys`, which walks `HotkeyFields()`. Two rules there are load-bearing:
+- **Recording suspends the global hotkeys** (`App.SuspendHotkeys` / `ResumeHotkeys`, driven from `HotkeyBox.BeginRecording` / `EndRecording`). `RegisterHotKey` routes a registered chord to its owning window and never delivers it to the focused one, so without this you cannot re-bind a hotkey you already use — pressing it fires a capture over the settings window instead. It is scoped to the seconds a field is armed, *not* to the settings window's lifetime: that window is modeless and can sit open indefinitely. `EndRecording` is the single exit so the chords always come back.
+- **Duplicates are judged before the probe.** This process's own chords would otherwise come back "in use by another app" — hence `App.HoldsChord`, which asks the manager for what is actually registered rather than trusting `AppSettings` (they diverge whenever a registration failed).
 
 **Lifecycle infrastructure** (`Infrastructure/`):
 - `SingleInstance` — named-mutex single instance; a second launch signals the first to show the Inbox instead of starting a new process.

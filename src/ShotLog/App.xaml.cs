@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -211,6 +212,10 @@ public partial class App : Application
 
         void Register(string gesture, Action action)
         {
+            // Blank is the user turning this hotkey off in Settings, not a gesture we failed to
+            // read. Reporting it as malformed would nag about a choice they made on purpose.
+            if (string.IsNullOrWhiteSpace(gesture)) return;
+
             switch (mgr.TryRegister(gesture, () => Dispatcher.Invoke(action)))
             {
                 case HotkeyManager.RegisterResult.Conflict: conflicted.Add(gesture); break;
@@ -225,10 +230,48 @@ public partial class App : Application
         Register(s.ClipboardHotkey, CaptureInstantToClipboard);
         Register(s.InboxHotkey, ShowInbox);
 
+        // Re-registration is also the moment the gestures can have changed, so refresh what the
+        // tray menu advertises from the same place.
+        _tray?.SetHotkeyLabels(new TrayHotkeyLabels(
+            s.InstantHotkey, s.NoteHotkey, s.RegionHotkey, s.WindowHotkey, s.ClipboardHotkey, s.InboxHotkey));
+
         // Two different problems with two different fixes, so don't tell the user it's the one
         // it isn't: "another app took it" is wrong advice for a gesture that never parsed.
         if (conflicted.Count > 0) NotifyHotkeysFailed(conflicted);
         if (malformed.Count > 0) NotifyHotkeysMalformed(malformed);
+    }
+
+    /// <summary>
+    /// Whether this process currently owns the chord — so the settings window can say "the same as
+    /// your Region hotkey" instead of blaming a stranger for the user's own binding. Asks the
+    /// manager, not AppSettings: the setting still names a gesture that failed to register.
+    /// </summary>
+    public static bool HoldsChord(uint mods, uint vk)
+    {
+        var mgr = (Current as App)?._hotkeys;
+        if (mgr == null) return false;
+        foreach (var (m, v) in mgr.RegisteredChords)
+            if (m == mods && v == vk) return true;
+        return false;
+    }
+
+    /// <summary>Releases the global chords so a hotkey recorder can see the keystrokes. Best-effort:
+    /// a settings window that throws on focus would be worse than a stale registration.</summary>
+    public static void SuspendHotkeys()
+    {
+        try { (Current as App)?._hotkeys?.Suspend(); } catch { }
+    }
+
+    /// <summary>Puts them back, reporting any the OS would not return (another app claimed one while
+    /// we were away). Silence there would look exactly like ShotLog ignoring a keypress.</summary>
+    public static void ResumeHotkeys()
+    {
+        try
+        {
+            var failed = (Current as App)?._hotkeys?.Resume();
+            if (failed is { Count: > 0 }) (Current as App)?.NotifyHotkeysFailed(failed.ToList());
+        }
+        catch { }
     }
 
     /// <summary>
@@ -292,6 +335,19 @@ public partial class App : Application
         return s.Presets.FirstOrDefault(p => p.Id == s.ActivePresetId) ?? s.Presets[0];
     }
 
+    /// <summary>
+    /// The post-capture line. It normally teaches the memo hotkey, which is the one channel that
+    /// reaches a user who only knows the instant one — but that hotkey can now be turned off, and
+    /// interpolating an empty gesture leaves "saved (add note )", a sentence pointing nowhere.
+    /// </summary>
+    private static string SavedNotification(string presetName, string fileName)
+    {
+        string note = Settings.Current.NoteHotkey;
+        return string.IsNullOrWhiteSpace(note)
+            ? string.Format(Strings.Notify_SavedNoHotkeyFormat, presetName, fileName)
+            : string.Format(Strings.Notify_SavedFormat, presetName, fileName, note);
+    }
+
     public static string ExportRoot()
     {
         var r = Settings.Current.ExportRoot;
@@ -328,7 +384,7 @@ public partial class App : Application
                 Captures.Save();
                 if (Settings.Current.SidecarEnabled) CaptureIO.WriteSidecar(rec);
                 if (Settings.Current.NotifyOnCapture)
-                    _tray?.Notify("ShotLog", string.Format(Strings.Notify_SavedFormat, preset.Name, Path.GetFileName(path), Settings.Current.NoteHotkey));
+                    _tray?.Notify("ShotLog", SavedNotification(preset.Name, Path.GetFileName(path)));
                 _inbox?.ReloadIfVisible();
             }
             finally
@@ -573,6 +629,33 @@ public partial class App : Application
             Check(parsed, "hotkey gesture failed to parse");
             // Regressing this hands ShotLog every press of one key, in every app, system-wide.
             Check(bareRejected, "a bare key was accepted as a global hotkey");
+
+            // The recorder's emit path. It writes what TryParse reads, so the two are checked as a
+            // pair — a drift here binds the user to a chord they didn't press, silently.
+            string? canon = HotkeyManager.Canonicalize(ModifierKeys.Alt | ModifierKeys.Control, Key.S);
+            sb.AppendLine($"hotkey canonicalize (Alt|Control, S) = {canon ?? "(null)"}");
+            Check(canon == "Ctrl+Alt+S", $"canonical modifier order drifted: {canon ?? "(null)"}");
+            Check(canon != null && HotkeyManager.TryParse(canon, out _, out _), "a canonical gesture failed to parse back");
+
+            // A recorded bare key must round-trip to a rejection, not to a binding. Key.ToString()
+            // on an out-of-range value yields a number, which TryParseKey's digit sugar would turn
+            // into D0 — the Enum.IsDefined guard in Canonicalize is what stops that.
+            string? bareCanon = HotkeyManager.Canonicalize(ModifierKeys.None, Key.S);
+            Check(bareCanon != null && !HotkeyManager.TryParse(bareCanon, out _, out _),
+                  "a bare recorded key round-tripped as a hotkey");
+            Check(HotkeyManager.Canonicalize(ModifierKeys.Control, (Key)9999) == null,
+                  "an undefined key was given a name");
+
+            Check(HotkeyManager.TryParse("Ctrl+Alt+Shift+D1", out _, out _), "canonical digit gesture failed to parse");
+            Check(HotkeyManager.TryParse("Win+Shift+OemQuestion", out _, out _), "Win/Oem gesture failed to parse");
+
+            // Empty means "this hotkey is off". It must stay unparseable (that is the parser's
+            // contract) while the callers treat it as a skip rather than as a malformed gesture.
+            Check(!HotkeyManager.TryParse("", out _, out _), "an empty gesture parsed as a hotkey");
+            Check(!HotkeyManager.IsAvailable(""), "the probe accepted an unparseable gesture");
+            // Logged, not asserted: a live probe answers about whatever else is running on this
+            // machine, and a gate that flaps is worse than no gate.
+            sb.AppendLine($"hotkey probe Ctrl+Alt+Shift+F13 available = {HotkeyManager.IsAvailable("Ctrl+Alt+Shift+F13")}");
 
             // Store file mechanics, exercised against the scratch dir — never the real stores.
             // These two are what stand between a corrupt file and a deleted one, and neither
@@ -908,6 +991,7 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         _hotkeys?.Dispose();
+        HotkeyManager.DisposeProbe();
         _tray?.Dispose();
         _single?.Dispose();
         base.OnExit(e);

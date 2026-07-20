@@ -122,7 +122,10 @@ DATA = [
     ("Settings_HkWindow", "Active window capture", "활성 창 캡처"),
     ("Settings_HkInbox", "Open Inbox", "인박스 열기"),
     ("Settings_HkClipboard", "Capture to clipboard", "클립보드로 캡처"),
-    ("Settings_HotkeyHint", "Format: Ctrl+Alt+S, Ctrl+Shift+1 …  (applies on save)", "형식: Ctrl+Alt+S, Ctrl+Shift+1 …  (변경은 저장 시 적용)"),
+    # The hint used to teach a text format, because the user typed the gesture out. They press it
+    # now, so it teaches the controls instead — including that a blank field means "off", which is
+    # not otherwise discoverable.
+    ("Settings_HotkeyHint", "Click a field and press the shortcut · Esc cancels · Backspace clears (blank = off)", "칸을 누르고 단축키를 입력하세요 · Esc 취소 · Backspace 지우기 (비우면 사용 안 함)"),
     ("Settings_ExportSection", "Export", "내보내기"),
     ("Settings_DefaultOutputFolder", "Default output folder", "기본 출력 폴더"),
     ("Settings_Sidecar", "Write a same-named .md sidecar next to the PNG (memo visible in Explorer)", "PNG 옆에 같은 이름 .md 사이드카 생성 (탐색기에서도 메모 확인)"),
@@ -140,6 +143,16 @@ DATA = [
     ("Settings_InvalidHotkeyFormat", "Invalid hotkey: {0}\nA hotkey needs at least one modifier (Ctrl / Alt / Shift / Win).\nExample: Ctrl+Alt+S", "올바르지 않은 단축키: {0}\n수식키(Ctrl / Alt / Shift / Win)가 최소 하나 필요합니다.\n예: Ctrl+Alt+S"),
     ("Settings_DuplicateHotkeyFormat", "The same hotkey is assigned to more than one action: {0}\nGive each action its own gesture.", "같은 단축키가 여러 동작에 할당됐습니다: {0}\n동작마다 다른 제스처를 지정해 주세요."),
     ("Settings_AutoStartLockedTip", "Enable ShotLog in Task Manager > Startup apps.", "작업 관리자 > 시작프로그램에서 ShotLog를 켜야 합니다."),
+    # Hotkey recorder (HotkeyBox). The two "already used" messages stay distinct on purpose, the
+    # same way Notify_HotkeyFailedFormat and Notify_HotkeyMalformedFormat do: one is fixed by
+    # picking a different chord here, the other by quitting some other app.
+    ("Hotkey_PressKeys", "Press keys…", "키를 누르세요…"),
+    ("Hotkey_NotSet", "Not set", "지정 안 함"),
+    ("Hotkey_ClearTip", "Clear this hotkey (Backspace)", "이 단축키 지우기 (Backspace)"),
+    ("Hotkey_NeedsModifier", "Hold Ctrl, Alt, Shift or Win as well — a plain key cannot be a global shortcut.", "Ctrl · Alt · Shift · Win 중 하나를 함께 눌러 주세요 — 단독 키는 전역 단축키로 쓸 수 없습니다."),
+    ("Hotkey_DuplicateFormat", "Same as “{0}”.", "“{0}” 와(과) 같습니다."),
+    ("Hotkey_TakenByOtherApp", "Another app is already using this shortcut.", "다른 앱이 이미 사용 중인 단축키입니다."),
+    ("Hotkey_WinKeyWarning", "Windows may keep this shortcut for itself.", "Windows 가 이 단축키를 가져갈 수 있습니다."),
     # Annotation editor
     ("Annot_Title", "ShotLog — Annotate", "ShotLog — 주석"),
     ("Annot_Select", "Move / select", "이동 / 선택"),
@@ -160,6 +173,9 @@ DATA = [
     ("Export_Untitled", "Untitled", "제목 없음"),
     ("Sidecar_Time", "Time", "시각"),
     ("Notify_SavedFormat", "{0} · {1} saved (add note {2})", "{0} · {1} 저장됨 (메모 추가 {2})"),
+    # Same notification with the memo hotkey cleared. Interpolating an empty gesture into the line
+    # above renders "saved (add note )" — a broken sentence pointing at a hotkey that is off.
+    ("Notify_SavedNoHotkeyFormat", "{0} · {1} saved", "{0} · {1} 저장됨"),
     ("Notify_Clipboard", "Captured to the clipboard.", "클립보드에 캡처했습니다."),
     ("Notify_CaptureFailed", "Capture failed.", "캡처에 실패했습니다."),
     ("Notify_SaveFailedFormat", "Could not save to {0}. Check the preset's folder in Settings.", "{0} 에 저장하지 못했습니다. 설정에서 프리셋 폴더를 확인해 주세요."),
