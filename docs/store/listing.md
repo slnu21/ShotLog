@@ -29,16 +29,16 @@ ShotLog는 "캡처하고, 메모하고, 한 번에 정리"를 위한 가벼운 �
 - 한국어/영어 UI — 설정에서 즉시 전환(시스템 자동 / 한국어 / English)
 - 로컬 전용 — 스크린샷과 메모는 내 기기에만 저장, 외부 전송·추적 없음
 
-### 이번 버전의 새로운 기능 (What's new) — v1.3.0
-조용히 실패하던 자리들을 찾아 없앴습니다. 기록을 잃지 않는 쪽에 집중한 업데이트입니다.
-- **설정이 손상돼도 프리셋·단축키가 사라지지 않습니다** — 설정 파일이 깨지면 기본값으로 되돌아가며 그대로 덮어써졌습니다. 이제 원본을 먼저 백업해 두고, 저장이 중간에 끊겨도 기존 파일이 잘리지 않습니다.
-- **저장에 실패하면 알려 드립니다** — 프리셋 폴더의 드라이브를 분리했거나 폴더가 지워졌으면, 단축키를 눌러도 아무 일도 일어나지 않고 이유도 알 수 없었습니다. 이제 어느 폴더가 문제인지 알려 줍니다.
-- **"복사했습니다"가 사실일 때만 뜹니다** — 다른 앱이 클립보드를 쥐고 있어 복사가 실패해도 성공했다고 알리던 문제를 고쳤습니다.
-- **프리셋 이동이 정확해졌습니다** — 파일을 옮기지 못했는데 기록만 바뀌어 실제 위치와 어긋나던 문제를 고치고, 이동 결과를 알려 줍니다.
-- **단축키 설정이 안전해졌습니다** — 수식키 없이 글자 하나만 지정하면 그 키를 시스템 전체에서 가로채던 문제를 막고, 같은 단축키를 두 동작에 중복 지정하는 것도 미리 걸러 줍니다.
-- 문제가 생겨도 트레이에 계속 남아 있고, 원인은 로그로 남습니다.
+### 이번 버전의 새로운 기능 (What's new) — v1.4.0
+단축키를 이제 '눌러서' 지정합니다. 손으로 타이핑하던 설정을 걷어냈습니다.
+- **단축키를 눌러서 지정합니다** — 예전엔 `Ctrl+Alt+S`처럼 조합을 손으로 적어야 했습니다. 이제 칸을 누르고 원하는 키를 누르면 그대로 잡힙니다. 오타도, 표기법도 신경 쓸 필요가 없습니다.
+- **문제는 그 자리에서 바로 알려 줍니다** — 예전엔 저장을 눌러야 잘못된 지정을 알았고, 다른 앱과 충돌하면 설정 창이 닫힌 뒤에야 알림으로 떴습니다. 이제 수식키가 빠졌거나 이미 쓰이는 조합이면 칸 바로 아래에 즉시 표시됩니다.
+- **필요 없는 단축키는 끌 수 있습니다** — 칸을 비우면 그 단축키는 꺼집니다. 예전엔 빈 값이 저장 자체를 막아, 일부만 쓰고 싶어도 방법이 없었습니다.
+- **쓰던 단축키도 다시 지정됩니다** — 이미 등록한 단축키를 다시 누르면 재지정 대신 캡처가 실행되던 문제를 고쳤습니다. 녹화하는 몇 초 동안만 단축키를 잠시 내려놓아, 지금 쓰는 조합도 그대로 다시 잡을 수 있습니다.
+- **트레이 메뉴에 단축키가 함께 표시됩니다** — 마우스만 쓰더라도 어떤 단축키가 있는지 메뉴에서 바로 확인할 수 있습니다.
+- 한글 입력기가 켜져 있어도 녹화되고, Esc로 취소·Backspace로 지웁니다.
 
-_이전 버전 v1.2.0: 글쓰기 내보내기의 이미지별 타임스탬프(위치·형식 지정, 실시간 미리보기), 캡처 실패 트레이 알림, 손상된 캡처 기록 자동 백업. v1.1.0: 글쓰기 내보내기 개선(메모 인라인 편집·이미지 너비·전체 선택/해제·출력 폴더 기억), 인박스 카드 개편·프리셋 이동, 설정 색상 피커. v1.0.0: 첫 출시(네 가지 캡처 모드, 프리셋, 인박스, Markdown 내보내기, 사이드카, 한국어/영어 UI)._
+_이전 버전 v1.3.0: 조용히 실패하던 자리 정리 — 손상된 설정 백업·중단돼도 잘리지 않는 저장, 저장/복사 실패 알림, 안전해진 단축키 규칙, 문제 발생 시 로그 기록. v1.2.0: 글쓰기 내보내기의 이미지별 타임스탬프(위치·형식 지정, 실시간 미리보기), 캡처 실패 트레이 알림, 손상된 캡처 기록 자동 백업. v1.1.0: 글쓰기 내보내기 개선(메모 인라인 편집·이미지 너비·전체 선택/해제·출력 폴더 기억), 인박스 카드 개편·프리셋 이동, 설정 색상 피커. v1.0.0: 첫 출시(네 가지 캡처 모드, 프리셋, 인박스, Markdown 내보내기, 사이드카, 한국어/영어 UI)._
 
 ---
 
@@ -61,15 +61,15 @@ ShotLog is a lightweight system-tray app for "capture, note, organize — in one
 - Korean & English UI — switch instantly in Settings (System auto / 한국어 / English)
 - Local-only: screenshots and notes are stored on your device — no uploads, no tracking
 
-### What's new — v1.3.0
-This one hunts down the places that used to fail quietly. It is all about not losing your work.
-- **A corrupt settings file no longer costs you your presets and hotkeys** — it used to fall back to defaults and overwrite the original. Now the original is backed up first, and a save that gets interrupted can't leave the file truncated.
-- **You're told when a save fails** — if the preset's folder was on a drive you unplugged, or the folder was deleted, the hotkey simply did nothing and never said why. Now it names the folder that's the problem.
-- **"Copied" only appears when it's true** — a clipboard held by another app used to still report success.
-- **Move-to-preset is honest** — a file that couldn't be moved no longer gets re-filed in the index anyway, and you get told what actually moved.
-- **Safer hotkey settings** — a single letter with no modifier used to bind globally and swallow that key everywhere; that's now refused, along with assigning one gesture to two actions.
-- If something does go wrong, the tray stays put and the cause is written to a log.
+### What's new — v1.4.0
+You now *press* a shortcut to set it — no more typing gestures by hand.
+- **Press to set a hotkey** — you used to spell out the combo, like `Ctrl+Alt+S`. Now click the field, press the keys, and it's captured. No spelling, no syntax.
+- **Problems show up right there** — an invalid binding used to surface only after you hit Save, and a clash with another app only after the window had closed, as a notification. Now a missing modifier or an already-taken combo appears inline, right under the field, as you press.
+- **Turn off the shortcuts you don't need** — leave a field empty to disable it. An empty value used to block saving entirely, so there was no way to use only some of them.
+- **Re-recording one you already use now works** — pressing an already-registered shortcut used to fire a capture instead of rebinding. The hotkeys stand down for the few seconds you're recording, so even a combo you use rebinds cleanly.
+- **Shortcuts now show next to their actions in the tray menu** — even mouse-only, you can see which shortcuts exist.
+- Records even with the Korean IME on; Esc cancels, Backspace clears.
 
-_Previous v1.2.0: per-image timestamps in Compose & Export (placement, custom format, live preview), capture-failure tray notifications, auto-backup of a corrupt capture index. v1.1.0: Compose & Export improvements (inline memo edit, image width, select all/clear, remembered output folder), redesigned Inbox cards & move-to-preset, Settings color picker. v1.0.0: initial release (four capture modes, presets, Inbox, Markdown export, sidecars, Korean & English UI)._
+_Previous v1.3.0: cleaned up the places that failed quietly — corrupt-settings backup and saves that can't be left truncated, save/copy-failure notices, safer hotkey rules, a log when something goes wrong. v1.2.0: per-image timestamps in Compose & Export (placement, custom format, live preview), capture-failure tray notifications, auto-backup of a corrupt capture index. v1.1.0: Compose & Export improvements (inline memo edit, image width, select all/clear, remembered output folder), redesigned Inbox cards & move-to-preset, Settings color picker. v1.0.0: initial release (four capture modes, presets, Inbox, Markdown export, sidecars, Korean & English UI)._
 
 > 참고: 앱 UI는 **한국어/영어를 모두 지원**합니다(설정에서 즉시 전환, 기본은 시스템 언어 자동). 스크린샷은 `screenshots/ko` · `screenshots/en` 두 세트를 제공하니 Partner Center의 언어별 리스팅(ko-KR / en-US)에 각각 사용하세요.
