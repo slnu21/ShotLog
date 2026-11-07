@@ -40,9 +40,9 @@ public static class StoreAssetGenerator
             Save(img, Path.Combine(imagesDir, $"Square44x44Logo.targetsize-{n}_altform-unplated.png"));
         }
 
-        // Store listing promo art (Partner Center).
+        // Store listing promo art (Partner Center). The localized 16:9 hero is rendered with the listing
+        // screenshots by scripts/render-store-shots.ps1, so no language is baked in here.
         using (var tile = Compose(300, 300, 0.52)) Save(tile, Path.Combine(promoDir, "StoreTile-300x300.png"));
-        using (var hero = BuildHero(1920, 1080)) Save(hero, Path.Combine(promoDir, "Hero-1920x1080.png"));
     }
 
     private static void EmitScaled(string dir, string name, int w, int h, double fraction)
@@ -73,32 +73,6 @@ public static class StoreAssetGenerator
         using var icon = AppIconFactory.Render(mark);
         g.DrawImage(icon, (w - mark) / 2, (h - mark) / 2, mark, mark);
         return canvas;
-    }
-
-    private static Bitmap BuildHero(int w, int h)
-    {
-        var bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb);
-        using var g = Graphics.FromImage(bmp);
-        g.SmoothingMode = SmoothingMode.AntiAlias;
-        g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-        g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
-
-        using (var bg = new LinearGradientBrush(new Point(0, 0), new Point(w, h),
-                   Color.FromArgb(0xFF, 0x0D, 0x11, 0x17), Color.FromArgb(0xFF, 0x16, 0x1B, 0x22)))
-            g.FillRectangle(bg, 0, 0, w, h);
-
-        int mark = (int)(h * 0.5);
-        using (var icon = AppIconFactory.Render(mark))
-            g.DrawImage(icon, (int)(w * 0.18) - mark / 2, (h - mark) / 2, mark, mark);
-
-        using var title = new Font("Malgun Gothic", h * 0.10f, FontStyle.Bold, GraphicsUnit.Pixel);
-        using var sub = new Font("Malgun Gothic", h * 0.040f, FontStyle.Regular, GraphicsUnit.Pixel);
-        using var white = new SolidBrush(Color.FromArgb(0xFF, 0xE6, 0xED, 0xF3));
-        using var muted = new SolidBrush(Color.FromArgb(0xFF, 0x8B, 0x94, 0x9E));
-        float tx = w * 0.30f;
-        g.DrawString("ShotLog", title, white, tx, h * 0.34f);
-        g.DrawString("캡처하고, 메모하고, 한 번에 정리", sub, muted, tx + 4, h * 0.50f);
-        return bmp;
     }
 
     private static void Save(Bitmap b, string path) => b.Save(path, ImageFormat.Png);

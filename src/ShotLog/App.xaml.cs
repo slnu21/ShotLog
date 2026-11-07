@@ -817,14 +817,19 @@ public partial class App : Application
         bmp.Save(path, System.Drawing.Imaging.ImageFormat.Png);
     }
 
-    /// <summary>Seeds sample captures, renders the main windows onto 1366×768 canvases for the Store listing, then exits.</summary>
+    /// <summary>
+    /// Store listing dev hook: seeds a sample bug investigation and writes the raw <b>materials</b> for the
+    /// listing screenshots into <c>outDir</c> — window renders (2x, transparent where the window is),
+    /// synthetic captured-app art, and the real exporter's Markdown + HTML output. The final 1920×1080
+    /// scenes (captions, layout) are composed from these by <c>scripts/render-store-shots.ps1</c>.
+    /// Usage: <c>--screens &lt;dir&gt; [ko|en]</c>; the language defaults to the OS.
+    /// </summary>
     private void RunScreensAndExit(string[] args)
     {
         int idx = Array.FindIndex(args, a => string.Equals(a, "--screens", StringComparison.OrdinalIgnoreCase));
         string outDir = (idx >= 0 && idx + 1 < args.Length && !args[idx + 1].StartsWith("--"))
             ? args[idx + 1]
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ShotLog", "screens");
-        // Optional language for localized screenshots: --screens <dir> [ko|en]. Default follows the OS.
         string lang = (idx >= 0 && idx + 2 < args.Length && (args[idx + 2] == "ko" || args[idx + 2] == "en"))
             ? args[idx + 2] : "system";
         ApplyCulture(lang);
@@ -834,58 +839,83 @@ public partial class App : Application
         try
         {
             Directory.CreateDirectory(outDir);
-            string sampleDir = Path.Combine(Path.GetTempPath(), "ShotLog-screens");
+            string sampleDir = Path.Combine(outDir, "captures");
             Directory.CreateDirectory(sampleDir);
 
             // Seed the static stores the windows read from.
             Settings = new SettingsStore();
             Settings.Current.Presets = new()
             {
-                new Models.Preset { Id = "p-work", Name = en ? "Work log" : "작업 로그", FolderPath = sampleDir, Color = "#5AA0FF", DefaultTags = new() { en ? "work" : "작업" } },
-                new Models.Preset { Id = "p-bug",  Name = en ? "Bug" : "버그",           FolderPath = sampleDir, Color = "#F85149", DefaultTags = new() { en ? "bug" : "버그" } },
-                new Models.Preset { Id = "p-idea", Name = en ? "Idea" : "아이디어",       FolderPath = sampleDir, Color = "#7DEFD6", DefaultTags = new() { en ? "idea" : "아이디어" } },
+                new Models.Preset { Id = "p-bug",  Name = en ? "Bug report" : "버그 리포트", FolderPath = sampleDir, Color = "#F85149", DefaultTags = new() { en ? "bug" : "버그" } },
+                new Models.Preset { Id = "p-work", Name = en ? "Work log" : "작업 로그",     FolderPath = sampleDir, Color = "#5AA0FF", DefaultTags = new() { en ? "work" : "작업" } },
+                new Models.Preset { Id = "p-idea", Name = en ? "Ideas" : "아이디어",         FolderPath = sampleDir, Color = "#7DEFD6", DefaultTags = new() { en ? "idea" : "아이디어" } },
             };
-            Settings.Current.ActivePresetId = "p-work";
+            Settings.Current.ActivePresetId = "p-bug";
 
+            // One coherent story, so the exported document reads like a real bug report.
+            string annotLabel = en ? "timeout 30s" : "타임아웃 30초";
+            var seed = new (StoreShotArt.Scene Scene, bool Annotated, string Memo, string[] Tags)[]
+            {
+                (StoreShotArt.Scene.CheckoutError, false,
+                    en ? "Pay button → 500. Reproduced 3/3 on production." : "결제 버튼 → 500 에러. 프로덕션에서 3/3 재현.",
+                    en ? new[] { "bug", "payments" } : new[] { "버그", "결제" }),
+                (StoreShotArt.Scene.Console, true,
+                    en ? "Console: gateway times out at exactly 30 s." : "콘솔: 게이트웨이가 정확히 30초에서 타임아웃.",
+                    en ? new[] { "bug", "payments" } : new[] { "버그", "결제" }),
+                (StoreShotArt.Scene.StagingOk, false,
+                    en ? "Staging is fine with the same card → suspect a prod config difference." : "스테이징은 같은 카드로 정상 → 프로덕션 설정 차이 의심.",
+                    en ? new[] { "bug", "config" } : new[] { "버그", "설정" }),
+                (StoreShotArt.Scene.Fixed, false,
+                    en ? "Raised timeout to 60 s on prod — fixed, paid in 1.2 s." : "프로덕션 타임아웃 60초로 상향 — 해결, 1.2초 만에 결제.",
+                    en ? new[] { "bug", "fixed" } : new[] { "버그", "해결" }),
+            };
             Captures = new CaptureStore();
-            var seed = en
-                ? new (string Label, System.Drawing.Color Tint, string PresetId, string PName, string Memo, string[] Tags)[]
-                {
-                    ("Dashboard load delay",  System.Drawing.Color.FromArgb(0x5A, 0xA0, 0xFF), "p-bug",  "Bug",      "First load takes 3s+. Suspect a cache miss.", new[] { "bug", "perf" }),
-                    ("Checkout flow mockup",  System.Drawing.Color.FromArgb(0x2D, 0xD4, 0xBF), "p-work", "Work log", "Propose cutting 2 steps down to 1.",          new[] { "work", "UX" }),
-                    ("Onboarding copy review",System.Drawing.Color.FromArgb(0xE3, 0xB3, 0x41), "p-idea", "Idea",     "Unify the tone of the welcome copy.",         new[] { "idea" }),
-                    ("Settings screen layout",System.Drawing.Color.FromArgb(0xF8, 0x51, 0x49), "p-work", "Work log", "Scrollbar covered the button → fixed.",        new[] { "work", "bug" }),
-                }
-                : new (string Label, System.Drawing.Color Tint, string PresetId, string PName, string Memo, string[] Tags)[]
-                {
-                    ("대시보드 로딩 지연", System.Drawing.Color.FromArgb(0x5A, 0xA0, 0xFF), "p-bug",  "버그",     "첫 로딩이 3초+ 걸림. 캐시 미스 의심.", new[] { "버그", "성능" }),
-                    ("결제 플로우 시안",  System.Drawing.Color.FromArgb(0x2D, 0xD4, 0xBF), "p-work", "작업 로그", "2단계 → 1단계로 단축 제안.",       new[] { "작업", "UX" }),
-                    ("온보딩 카피 검토",  System.Drawing.Color.FromArgb(0xE3, 0xB3, 0x41), "p-idea", "아이디어", "환영 문구 톤 통일 필요.",           new[] { "아이디어" }),
-                    ("설정 화면 정렬",    System.Drawing.Color.FromArgb(0xF8, 0x51, 0x49), "p-work", "작업 로그", "스크롤바가 버튼에 가림 → 수정함.",   new[] { "작업", "버그" }),
-                };
-            var now = DateTimeOffset.Now;
+            var t0 = new DateTimeOffset(2026, 11, 4, 14, 2, 31, TimeSpan.FromHours(9));
+            int[] minutes = { 0, 4, 19, 47 };
             for (int i = 0; i < seed.Length; i++)
             {
-                string png = Path.Combine(sampleDir, $"sample-{i}.png");
-                using (var s = MakeSampleBitmap(seed[i].Label, seed[i].Tint)) s.Save(png, System.Drawing.Imaging.ImageFormat.Png);
+                var at = t0.AddMinutes(minutes[i]).AddSeconds(i * 13);
+                string png = Path.Combine(sampleDir, $"{at:yyyy-MM-dd_HH-mm-ss}.png");
+                using (var bmp = StoreShotArt.BrowserScene(seed[i].Scene, en))
+                {
+                    if (seed[i].Annotated) StoreShotArt.Annotate(bmp, annotLabel);
+                    bmp.Save(png, System.Drawing.Imaging.ImageFormat.Png);
+                }
                 Captures.Add(new CaptureRecord
                 {
-                    Id = "s" + i, CapturedAt = now.AddMinutes(-12 * i), ImagePath = png,
-                    PresetId = seed[i].PresetId, PresetName = seed[i].PName, Memo = seed[i].Memo, Tags = new(seed[i].Tags),
+                    Id = "s" + i, CapturedAt = at, ImagePath = png,
+                    PresetId = "p-bug", PresetName = Settings.Current.Presets[0].Name,
+                    Memo = seed[i].Memo, Tags = new(seed[i].Tags),
                 });
             }
 
+            // Full-size art for the scenes that show the captured app itself.
+            using (var host = StoreShotArt.BrowserScene(StoreShotArt.Scene.CheckoutError, en, 1920, 1200))
+                host.Save(Path.Combine(outDir, "host.png"), System.Drawing.Imaging.ImageFormat.Png);
+            using (var ann = StoreShotArt.BrowserScene(StoreShotArt.Scene.Console, en, 1920, 1200))
+            {
+                StoreShotArt.Annotate(ann, annotLabel);
+                ann.Save(Path.Combine(outDir, "annotated.png"), System.Drawing.Imaging.ImageFormat.Png);
+            }
+            sb.AppendLine("host.png, annotated.png: ok");
+
+            // The real exporter's output — the listing shows what users actually get.
+            string title = en ? "Checkout 500 investigation" : "결제 500 에러 조사";
+            var opt = new ExportOptions { Timestamp = TimestampMode.Heading, TimestampFormat = "yyyy-MM-dd HH:mm" };
+            File.WriteAllText(Path.Combine(outDir, "export.md"),
+                MarkdownExporter.BuildPreview(Captures.Items, title, opt), new UTF8Encoding(false));
+            File.WriteAllText(Path.Combine(outDir, "export.html"),
+                MarkdownExporter.BuildHtmlPreview(Captures.Items, title, opt,
+                    p => "data:image/png;base64," + Convert.ToBase64String(File.ReadAllBytes(p))),
+                new UTF8Encoding(false));
+            sb.AppendLine("export.md, export.html: ok");
+
             var inbox = new InboxWindow(Settings, Captures);
-            ShotWindow(inbox, () => inbox.ReloadList(), outDir, "01-inbox.png", sb);
+            ShotWindow(inbox, () => inbox.ReloadList(), outDir, "inbox.png", sb);
 
-            var compose = new ComposeWindow(Settings, Captures);
-            ShotWindow(compose, () => compose.ReloadData(), outDir, "02-compose.png", sb);
-
-            var settingsWin = new SettingsWindow(Settings);
-            ShotWindow(settingsWin, null, outDir, "03-settings.png", sb);
-
-            var quick = new QuickNoteWindow(MakeSampleBitmap(en ? "Checkout flow mockup" : "결제 플로우 시안", System.Drawing.Color.FromArgb(0x2D, 0xD4, 0xBF)), Settings, Captures);
-            ShotWindow(quick, null, outDir, "04-quicknote.png", sb);
+            var quick = new QuickNoteWindow(StoreShotArt.BrowserScene(StoreShotArt.Scene.CheckoutError, en), Settings, Captures);
+            quick.MemoBox.Text = seed[0].Memo;
+            ShotWindow(quick, () => quick.MemoBox.CaretIndex = quick.MemoBox.Text.Length, outDir, "quicknote.png", sb);
 
             sb.AppendLine("RESULT=OK outDir=" + outDir);
         }
@@ -905,7 +935,7 @@ public partial class App : Application
         Shutdown();
     }
 
-    /// <summary>Shows a window off-screen, lets it lay out, renders it, and composites it onto a 1366×768 dark canvas.</summary>
+    /// <summary>Shows a window off-screen, lets it lay out, and saves a 2x render of it as-is (no canvas).</summary>
     private static void ShotWindow(Window w, Action? afterShow, string outDir, string file, StringBuilder sb)
     {
         try
@@ -920,11 +950,14 @@ public partial class App : Application
             w.Dispatcher.Invoke(() => { }, DispatcherPriority.Loaded);
             w.UpdateLayout();
 
-            int pw = Math.Max(1, (int)Math.Ceiling(w.ActualWidth));
-            int ph = Math.Max(1, (int)Math.Ceiling(w.ActualHeight));
-            var rtb = new RenderTargetBitmap(pw, ph, 96, 96, PixelFormats.Pbgra32);
+            const double scale = 2.0; // the scenes are 1920 wide; a 1x render would upscale soft
+            int pw = Math.Max(1, (int)Math.Ceiling(w.ActualWidth * scale));
+            int ph = Math.Max(1, (int)Math.Ceiling(w.ActualHeight * scale));
+            var rtb = new RenderTargetBitmap(pw, ph, 96 * scale, 96 * scale, PixelFormats.Pbgra32);
             rtb.Render(w);
-            SaveComposited(rtb, Path.Combine(outDir, file));
+            var enc = new PngBitmapEncoder();
+            enc.Frames.Add(BitmapFrame.Create(rtb));
+            using (var fs = File.Create(Path.Combine(outDir, file))) enc.Save(fs);
             sb.AppendLine($"{file}: {pw}x{ph}");
             w.Close();
         }
@@ -932,60 +965,6 @@ public partial class App : Application
         {
             sb.AppendLine($"{file}: FAIL {ex.Message}");
         }
-    }
-
-    private static void SaveComposited(RenderTargetBitmap shot, string path)
-    {
-        const int cw = 1366, ch = 768;
-        var dv = new DrawingVisual();
-        using (var dc = dv.RenderOpen())
-        {
-            dc.DrawRectangle(new SolidColorBrush(System.Windows.Media.Color.FromRgb(0x0D, 0x11, 0x17)), null, new Rect(0, 0, cw, ch));
-            double scale = Math.Min(1.0, Math.Min((cw - 48.0) / shot.PixelWidth, (ch - 48.0) / shot.PixelHeight));
-            double dw = shot.PixelWidth * scale, dh = shot.PixelHeight * scale;
-            dc.DrawImage(shot, new Rect((cw - dw) / 2, (ch - dh) / 2, dw, dh));
-        }
-        var outRtb = new RenderTargetBitmap(cw, ch, 96, 96, PixelFormats.Pbgra32);
-        outRtb.Render(dv);
-        var enc = new PngBitmapEncoder();
-        enc.Frames.Add(BitmapFrame.Create(outRtb));
-        using var fs = File.Create(path);
-        enc.Save(fs);
-    }
-
-    /// <summary>A synthetic "app window" image used to populate the sample captures in screenshots.</summary>
-    private static System.Drawing.Bitmap MakeSampleBitmap(string label, System.Drawing.Color tint)
-    {
-        const int w = 1280, h = 800;
-        var bmp = new System.Drawing.Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
-        var g = System.Drawing.Graphics.FromImage(bmp);
-        g.SmoothingMode = SmoothingMode.AntiAlias;
-        g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
-        using (var bg = new System.Drawing.Drawing2D.LinearGradientBrush(
-                   new System.Drawing.Point(0, 0), new System.Drawing.Point(w, h),
-                   System.Drawing.Color.FromArgb(0xFF, 0x12, 0x16, 0x1E),
-                   System.Drawing.Color.FromArgb(0xFF, tint.R / 5 + 0x12, tint.G / 5 + 0x12, tint.B / 5 + 0x12)))
-            g.FillRectangle(bg, 0, 0, w, h);
-
-        using (var card = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(0xFF, 0x1C, 0x23, 0x2C)))
-            g.FillRectangle(card, 80, 90, w - 160, h - 180);
-        using (var bar = new System.Drawing.SolidBrush(tint))
-            g.FillRectangle(bar, 80, 90, w - 160, 56);
-        using (var dot = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(0xCC, 0xFF, 0xFF, 0xFF)))
-        {
-            g.FillEllipse(dot, 106, 110, 16, 16);
-            g.FillEllipse(dot, 134, 110, 16, 16);
-            g.FillEllipse(dot, 162, 110, 16, 16);
-        }
-        using (var title = new System.Drawing.Font("Malgun Gothic", 30, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Pixel))
-        using (var white = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(0xFF, 0xE6, 0xED, 0xF3)))
-            g.DrawString(label, title, white, 120, 188);
-        using (var line = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(0xFF, 0x30, 0x3A, 0x46)))
-            for (int r = 0; r < 8; r++)
-                g.FillRectangle(line, 120, 252 + r * 46, (w - 320) - (r % 3) * 120, 14);
-
-        g.Dispose();
-        return bmp;
     }
 
     protected override void OnExit(ExitEventArgs e)

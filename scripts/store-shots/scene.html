@@ -1,0 +1,168 @@
+<!doctype html>
+<!--
+  ShotLog Store listing scene composer. Rendered at 1920×1080 by scripts/render-store-shots.ps1
+  (headless Chrome). Query: ?scene=<id>&lang=ko|en&mat=<file URL of the --screens materials dir>.
+  Materials (window renders, sample art, real exporter output) come from the app's --screens hook;
+  this page only adds layout and the localized captions. Edit captions in COPY below.
+-->
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  :root {
+    --bg: #0d1117; --bg2: #121a24; --text: #e6edf3; --muted: #8b949e; --line: #30363d;
+    --accent: #5aa0ff; --red: #f85149; --teal: #7defd6;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; }
+  body {
+    background: radial-gradient(1200px 800px at 85% 20%, #16233a 0%, transparent 60%),
+                linear-gradient(135deg, var(--bg) 0%, var(--bg2) 100%);
+    color: var(--text);
+    font-family: 'Pretendard', 'Segoe UI', 'Malgun Gothic', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .caption { position: absolute; left: 110px; top: 0; bottom: 0; width: 560px;
+             display: flex; flex-direction: column; justify-content: center; }
+  .eyebrow { font-size: 22px; font-weight: 700; letter-spacing: .08em; color: var(--accent);
+             text-transform: uppercase; margin-bottom: 22px; }
+  h1 { font-size: 64px; line-height: 1.18; font-weight: 800; margin: 0 0 28px; letter-spacing: -.02em; }
+  h1 em { font-style: normal; color: var(--accent); }
+  .sub { font-size: 27px; line-height: 1.55; color: #b4bdc8; margin: 0; }
+  .stage { position: absolute; left: 720px; right: 70px; top: 70px; bottom: 70px; }
+  .screen { position: absolute; border-radius: 14px; overflow: hidden; border: 1px solid #2b3440;
+            box-shadow: 0 30px 80px rgba(0,0,0,.55); background: #0b0f15; }
+  .screen img, .screen iframe { display: block; width: 100%; height: 100%; border: 0; object-fit: cover; object-position: top left; }
+  .float { position: absolute; filter: drop-shadow(0 30px 50px rgba(0,0,0,.6)); }
+  .win { position: absolute; border-radius: 12px; overflow: hidden; border: 1px solid #2b3440;
+         box-shadow: 0 30px 80px rgba(0,0,0,.55); background: #0d1117; display: flex; flex-direction: column; }
+  .win .bar { height: 44px; flex: none; background: #161b22; border-bottom: 1px solid #2b3440;
+              display: flex; align-items: center; padding: 0 16px; gap: 8px; color: var(--muted); font-size: 16px; }
+  .win .bar i { width: 12px; height: 12px; border-radius: 50%; background: #3a434e; display: inline-block; }
+  .win .bar span { margin-left: 10px; }
+  .win .body { flex: 1; min-height: 0; position: relative; }
+  pre.md { margin: 0; padding: 22px 26px; font: 16px/1.7 Consolas, 'Pretendard', 'Malgun Gothic', monospace; color: #c9d1d9;
+           white-space: pre-wrap; word-break: break-all; }
+  pre.md .h { color: #79c0ff; font-weight: 700; } pre.md .img { color: #7ee787; } pre.md .em { color: var(--muted); }
+  .chips { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  .chip { background: rgba(22,27,34,.85); border: 1px solid #2b3440; border-radius: 16px; padding: 30px 32px; }
+  .chip b { display: block; font-size: 30px; margin-bottom: 10px; }
+  .chip span { font-size: 21px; color: #a3adb8; line-height: 1.5; }
+  .chip .dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-right: 12px; vertical-align: 3px; }
+  /* hero */
+  .hero-brand { position: absolute; left: 130px; top: 0; bottom: 0; width: 760px; display: flex; flex-direction: column; justify-content: center; }
+  .hero-brand img { width: 260px; height: 260px; margin: 0 0 10px -50px; }
+  .hero-brand .name { font-size: 104px; font-weight: 800; letter-spacing: -.03em; line-height: 1; margin-bottom: 26px; }
+  .hero-brand .tag { font-size: 40px; line-height: 1.4; color: #c4ccd6; font-weight: 600; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const COPY = {
+  ko: {
+    capture:  { eyebrow: '캡처 + 메모', title: '찍는 순간,<br><em>왜 찍었는지</em> 한 줄', sub: '단축키 한 번이면 메모 카드가 뜹니다.<br>적고 Enter — 프리셋 폴더로 분류까지 끝.' },
+    annotate: { eyebrow: '주석', title: '화살표 하나가<br>설명보다 빠릅니다', sub: '펜 · 형광펜 · 화살표 · 박스 · 텍스트로<br>저장 전에 콕 집어 두세요.' },
+    export:   { eyebrow: 'Markdown 내보내기', title: '모아서<br><em>문서 한 편</em>으로', sub: '시간순으로 엮고, 이미지 폴더까지 함께.<br>GitHub · Obsidian · VS Code에서<br>그대로 열립니다.' },
+    inbox:    { eyebrow: '인박스', title: '나중의 나를 위한<br>받은 편지함', sub: '썸네일로 훑고, 검색·프리셋 필터로 찾고,<br>메모는 그 자리에서 고칩니다.' },
+    local:    { eyebrow: '로컬 전용', title: '내 PC에서만,<br>조용히', sub: '네트워크 호출 0 · 계정 없음 · 트레이 상주.<br>캡처와 메모는 기기 밖으로 나가지 않습니다.' },
+    chips: [
+      ['#5aa0ff', '다섯 가지 캡처', '즉시 · 메모 · 영역 · 활성 창 · 클립보드'],
+      ['#f85149', '프리셋', '폴더 + 색 + 기본 태그를 한 번에'],
+      ['#7defd6', '단축키는 눌러서 지정', '충돌·중복을 그 자리에서 알려 줍니다'],
+      ['#e3b341', '한국어 / English', '설정에서 즉시 전환'],
+    ],
+    hero: '캡처하고, 메모하고,<br>문서로 남기세요',
+  },
+  en: {
+    capture:  { eyebrow: 'Capture + note', title: 'Capture it —<br>and <em>why</em>, in one line', sub: 'One hotkey brings up a note card.<br>Type, hit Enter — filed into its preset folder.' },
+    annotate: { eyebrow: 'Annotate', title: 'An arrow beats<br>a paragraph', sub: 'Pen, highlighter, arrows, boxes and text —<br>mark it up before you save.' },
+    export:   { eyebrow: 'Markdown export', title: 'Turn captures into<br><em>one document</em>', sub: 'Chronological, with an images folder.<br>Opens as-is in GitHub, Obsidian and VS Code.' },
+    inbox:    { eyebrow: 'Inbox', title: 'An inbox for<br>your future self', sub: 'Skim thumbnails, search and filter by preset,<br>and edit notes right where they are.' },
+    local:    { eyebrow: 'Local-only', title: 'Stays on<br>your PC', sub: 'Zero network calls · no account · lives in the tray.<br>Your captures and notes never leave the device.' },
+    chips: [
+      ['#5aa0ff', 'Five capture modes', 'Instant · note · region · window · clipboard'],
+      ['#f85149', 'Presets', 'Folder + color + default tags in one pick'],
+      ['#7defd6', 'Press-to-set hotkeys', 'Clashes and duplicates flagged as you press'],
+      ['#e3b341', 'English / 한국어', 'Switch instantly in Settings'],
+    ],
+    hero: 'Capture, note,<br>and keep it as a doc',
+  },
+};
+
+const q = new URLSearchParams(location.search);
+const scene = q.get('scene') || 'capture';
+const lang = q.get('lang') === 'en' ? 'en' : 'ko';
+const mat = (q.get('mat') || '.').replace(/\/$/, '');
+const icon = q.get('icon') || '';
+const C = COPY[lang];
+document.documentElement.lang = lang;
+
+function caption(c) {
+  return `<div class="caption"><div class="eyebrow">${c.eyebrow}</div><h1>${c.title}</h1><p class="sub">${c.sub}</p></div>`;
+}
+function escapeHtml(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function highlightMd(md) {
+  return md.split(/\r?\n/).map(l => {
+    const e = escapeHtml(l);
+    if (/^#{1,6} /.test(l)) return `<span class="h">${e}</span>`;
+    if (/^!\[/.test(l)) return `<span class="img">${e}</span>`;
+    if (/^_.*_$/.test(l)) return `<span class="em">${e}</span>`;
+    return e;
+  }).join('\n');
+}
+
+const scenes = {
+  capture: () => caption(C.capture) + `
+    <div class="stage">
+      <div class="screen" style="left:0; top:40px; width:1010px; height:631px"><img src="${mat}/host.png"></div>
+      <img class="float" src="${mat}/quicknote.png" style="right:-20px; top:200px; width:384px">
+    </div>`,
+  annotate: () => caption(C.annotate) + `
+    <div class="stage">
+      <div class="screen" style="left:0; top:75px; width:1130px; height:706px"><img src="${mat}/annotated.png"></div>
+    </div>`,
+  export: () => caption(C.export) + `
+    <div class="stage">
+      <div class="win" style="left:0; top:20px; width:600px; height:760px">
+        <div class="bar"><i></i><i></i><i></i><span>${lang === 'en' ? 'Checkout-500-investigation.md' : '결제-500-에러-조사.md'}</span></div>
+        <div class="body"><pre class="md">${highlightMd(window.MAT.md)}</pre></div>
+      </div>
+      <div class="win" style="left:440px; top:120px; width:690px; height:820px">
+        <div class="bar"><i></i><i></i><i></i><span>${lang === 'en' ? 'Rendered preview' : '렌더된 미리보기'}</span></div>
+        <div class="body"><iframe src="${mat}/export.html" style="width:100%; height:100%; border:0"></iframe></div>
+      </div>
+    </div>`,
+  inbox: () => caption(C.inbox) + `
+    <div class="stage">
+      <img class="float" src="${mat}/inbox.png" style="left:0; top:60px; width:1130px; border-radius:14px">
+    </div>`,
+  local: () => caption(C.local) + `
+    <div class="stage" style="display:flex; align-items:center">
+      <div class="chips" style="width:100%">${C.chips.map(([c, b, s]) =>
+        `<div class="chip"><b><span class="dot" style="background:${c}"></span>${b}</b><span>${s}</span></div>`).join('')}</div>
+    </div>`,
+  hero: () => `
+    <div class="hero-brand">
+      ${icon ? `<img src="${icon}">` : ''}
+      <div class="name">ShotLog</div>
+      <div class="tag">${C.hero}</div>
+    </div>
+    <div class="screen" style="left:880px; top:150px; width:1000px; height:625px; opacity:.92"><img src="${mat}/host.png"></div>
+    <img class="float" src="${mat}/quicknote.png" style="left:1380px; top:300px; width:400px">`,
+};
+
+function render() { document.getElementById('root').innerHTML = (scenes[scene] || scenes.capture)(); }
+if (scene === 'export') {
+  const s = document.createElement('script');
+  s.src = `${mat}/materials.js`;
+  s.onload = render;
+  s.onerror = () => { window.MAT = { md: '(materials.js missing)' }; render(); };
+  document.head.appendChild(s);
+} else {
+  render();
+}
+</script>
+</body>
+</html>

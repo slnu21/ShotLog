@@ -5,11 +5,26 @@
 
 ## 진행 중
 
-<!-- 없음 -->
+- [ ] **스토어 리스팅 개편** — 2026-11-07 시작 · slug: `store-listing-v2`
+  - 완료(커밋 전): 2단계 파이프라인 — 앱 `--screens` 가 재료(창 2x 렌더·합성 앱 화면 `StoreShotArt`·**실제 exporter 출력**)를 만들고 `scripts/render-store-shots.ps1` 가 헤드리스 Chrome 으로 `scripts/store-shots/scene.html` 을 1920×1080 으로 찍는다. 5장(capture·annotate·export·inbox·local) + 히어로 ko/en. 설정 장면 제외. `listing.md` 짧은 설명·설명("이런 분께")·키워드 7개·다섯 가지 캡처로 재작성. README·블로그 원고 링크 이전(옛 스크린샷은 `docs/blog/images/app-*.png` 로 보존).
+  - 다음: 사용자 검토(캡션·카피) → `/devlog` 마감 → **Partner Center 에 리스팅만 제출**(패키지 없이, 수동·확인 게이트) → 2–3주 전환율 측정.
+  - 미결: 앱 이름에 부제(예: "ShotLog – Screenshot Notes") 붙일지(Partner Center 이름 예약 + 매니페스트 변경 필요) — 이번 범위 밖. ③ 은 실제 Obsidian 대신 앱의 실제 HTML 내보내기 결과로 결정(제3자 앱 UI 모사 회피).
+  - 메모: **리스팅만 먼저 제출**(패키지 없이) → 2–3주 전환율 측정 후 1.5.0. 효과 귀속을 분리하려는 것.
 
 ## 백로그
 
 우선순위 = 위→아래.
+
+### 제품 방향 (2026-11-07) — 다운로드 저조 진단
+
+> 진단: Partner Center 상 **조회 대비 전환이 낮다** → 리스팅 문제 + 설치 후 이탈(온보딩 부재). 블로그 4편은 발행 완료. 결론: 중단하지 않되 기능 확장은 동결, 아래 순서만 진행.
+
+1. **리스팅 개편** — 진행 중(`store-listing-v2`).
+2. **1.5.0 = 온보딩 + 블러/모자이크 (+ `CapturedAt` 수정)** — 새 기능은 이 셋으로 끝낸다.
+   - 온보딩은 아래 `onboarding-polish` 계획 그대로. 목표 = **설치 후 30초 안에 첫 메모 저장**(환영 창에서 단축키를 실제로 눌러 보게 유도). 빈 인박스에 같은 안내를 empty-state 로 재사용(두 번째 실행부터 SingleInstance 가 인박스를 연다).
+   - 블러/모자이크: 주석 도구에 사각형 **모자이크·블러 두 개만**. 약한 블러는 복원 가능하므로 **기본값은 큰 블록 모자이크**, 출력 PNG 픽셀 자체를 바꾼다. 자동 감지·OCR 가림은 범위 밖.
+   - 1.5.0 리스팅 What's new 에 모자이크 → 스크린샷 ② 를 모자이크 장면으로 교체.
+3. **평점 유도** — 만족 시점(예: 내보내기 N회 성공 후) 1회 OS 평가 창(`StoreContext.RequestRateAndReviewAppAsync`). 리뷰 0개가 전환을 깎는다. 앱 자체 네트워크 0 원칙과 충돌 없음(OS 대화상자).
 
 ### 사용자 관점 UX 검토 (2026-07-19) — 승인된 계획의 잔여 단위
 
@@ -21,7 +36,7 @@
 - [ ] **`onboarding-polish`** — (1) **첫 실행 온보딩 전무**(`FirstRun|Onboard|Welcome` 검색 0건): 메인 창이 없는 앱인데 제품의 전부인 단축키가 미발견 상태다. 유일한 학습 채널인 캡처 후 풍선은 *이미 단축키를 알아야* 도달한다. 트레이 "단축키 안내"로 재사용할 것. `AppSettings.HasSeenWelcome`(기본 false) + `EnsureDefaults` 에서 기존 사용자는 true 로 흡수. (2) **워터마크가 죽어 있다** — `App.xaml:77-99` 의 `FieldBox` 템플릿이 렌더하지 않아 `QuickNote_TagsWatermark` 등 3개가 선언만 되고 안 나온다. 인박스 검색창은 placeholder 문자열조차 없다. (3) `Btn`/`Chip`/`IconBtn` 에 포커스 비주얼 없음 → Tab 내비게이션이 눈에 안 보인다. 인박스 아이콘 버튼에 `AutomationProperties.Name`(기존 `Inbox_Tip*` 재사용, 새 문자열 불필요).
 - [ ] **삭제 되돌리기 · toast 알림** — 삭제가 `File.Delete` 라 휴지통도 아니고, 즉시 캡처는 무음·무확인이라 잘못 찍어도 되돌릴 수단이 없다. 알림은 클릭 액션 없는 레거시 WinForms 풍선(고정 2500ms). 둘을 같이 풀면 "열기 · 폴더 · 취소" 액션 toast 가 된다.
 - [ ] **Tier 2 — 제품 논지("시간순 작업 기록")와 충돌**: `CapturedAt` 이 저장 시각(아래 항목 참조) · **내보낸 것/안 내보낸 것 구분 없음**(`CaptureRecord` 에 `ExportedAt` 류 없음 → 두 번째 내보내기에서 "지난번 이후 새것"을 못 알려준다) · 인박스에 날짜 그룹핑 없음 · 인박스에 태그·기간 필터 없음(`ComposeWindow.BuildTagFilter`/`BuildDateFilter` 재사용 가능) · Compose 순서 변경 불가(`OrderBy(CapturedAt)` 고정, "Group by" 라벨은 있는데 그룹핑 없음) · 보존 정책 없음.
-- [ ] **Tier 3 — 캡처 도구 표준 기대치**: **블러/모자이크 없음**(주석 도구는 갖췄는데 공유용 가림 프리미티브만 빠짐) · 저장본 주석이 파괴적(`OverwritePng`, 사본·되돌리기 없음) · 영역 선택에 확대경·좌표·스냅·비율고정·핸들조정 없고 커서 모니터 하나만 덮음 · 지연 캡처 없음 · 캡처와 동시 클립보드 복사 옵션 없음 · 이미지 포맷/파일명 템플릿 고정.
+- [ ] **Tier 3 — 캡처 도구 표준 기대치**: (블러/모자이크는 위 「제품 방향」의 1.5.0 으로 승격) · 저장본 주석이 파괴적(`OverwritePng`, 사본·되돌리기 없음) · 영역 선택에 확대경·좌표·스냅·비율고정·핸들조정 없고 커서 모니터 하나만 덮음 · 지연 캡처 없음 · 캡처와 동시 클립보드 복사 옵션 없음 · 이미지 포맷/파일명 템플릿 고정.
 - [ ] **Tier 4 — Win11 최신성**: 다크 전용(시스템 테마 미추종). **선행 조건**: 브러시가 `App.xaml` 인라인이라 `ResourceDictionary` 분리 + 토큰 우회 하드코딩 hex 10여 곳(`#FF2A3340`·`#FF11161D`·RegionSelect 팔레트 전부) 정리부터. 그 밖에 고대비 미지원 · 설정이 하나의 긴 스크롤(프리셋 카드 ~270px, Close 가 편집을 조용히 버림) · 트레이 좌클릭이 캡처+메모(대부분의 트레이 앱은 창 열기) · Compose 의 "chronological (4/4)" 라벨이 옆 버튼에 잘림.
 
 ### 코드 — 2026-07-17 정독에서 나온 것
@@ -34,7 +49,6 @@
 - [ ] **로컬라이제이션 규약 위반** — CLAUDE.md 는 "never hard-coded" 인데:
   - `ComposeWindow.xaml.cs:182` — 한국어 전용 날짜 형식 `"yyyy년 M월 d일 HH:mm"` 이 **영어 사용자 드롭다운에도** 뜬다.
   - `Package.appxmanifest:43` — 한국어 전용 `Description` 이 모든 Store 로케일에 노출.
-  - `StoreAssetGenerator.cs:100` — Store 홍보 이미지에 한국어가 구워짐.
   - `AnnotationWindow.cs:99-101` — `Strings.Annot_Width + " S"` 문자열 접합(어순 가정) + 맨 S/M/L.
   - (위반 아님 — 고치지 말 것: `SettingsWindow.xaml:148-149` 의 `한국어`/`English` 는 endonym.)
 - [ ] **CLAUDE.md 문서 부패 재발** (`dd0a6a0` 로 고친 지 5일 만에) — Gotchas 가 "`QuickNoteWindow` **and `RegionSelectWindow`** take ownership and dispose on close" 라 적었으나 **`RegionSelectWindow` 는 dispose 하지 않는다** — `App.xaml.cs` 의 `CaptureRegion` `finally` 가 한다. "정확히 한 번 dispose"를 요구하는 영역에서 소유자를 잘못 적은 문서는 그대로 이중 해제/누수를 부른다. 덤으로 `AppSettings.cs:21,27`·`InboxWindow.xaml.cs:26` 이 영어 주석 안에 옛 한국어 UI 문구(`글쓰기 내보내기`)를 인용 — 지금은 `Strings.Inbox_ComposeButton`.
@@ -56,12 +70,7 @@
 
 ### 발행 · 기존 백로그
 
-- [ ] **원고 4편 발행** — `docs/blog/` 의 원고는 **아직 발행되지 않았다.** 발행은 **웹 편집기에 직접 붙여넣는 수작업**이다(`SlnU-blog` Jekyll 저장소는 쓰지 않는다 — 웰컴 글만 있는 상태로 방치). 붙여넣을 때 손봐야 하는 것:
-  - **이미지** — 상대경로(`./images/*.png` · `../store/screenshots/ko/*.png`)는 웹에서 깨진다. 편집기에 업로드하고 경로를 갈아야 한다. 각 글 1행 HTML 주석이 그 자리표시.
-  - **중앙 정렬 Store CTA** — raw HTML(`<p align="center">`)이라 편집기에 따라 그대로 안 먹을 수 있다. 안 되면 링크 한 줄로 대체.
-  - **글 간 링크** — 스포크 3편이 허브(`ko-01`)를 산문으로 참조한다. 허브를 먼저 올리고 그 URL 로 채울 것.
-  - **`ko-02` 의 Atlas ko-05 참조** — 다른 저장소 글이라 상대경로가 없다. 산문 + HTML 주석으로 자리만 잡아 뒀으니 **이미 발행된 Atlas 글의 URL** 로 연결.
-- [ ] **Atlas `ko-05-microsoft-store.md` 역방향 링크** — 그 글 61행의 ShotLog 소개 불릿에 발행된 `ko-01-capture-gap` URL 연결. `start` 저장소 원고와 이미 발행된 글 양쪽 다. **ShotLog 소개글을 먼저 발행한 뒤에.**
+- [ ] **Atlas `ko-05-microsoft-store.md` 역방향 링크** — 그 글 61행의 ShotLog 소개 불릿에 발행된 `ko-01-capture-gap` URL 연결. `start` 저장소 원고와 이미 발행된 글 양쪽 다. (ShotLog 원고 4편은 **발행 완료**(2026-11-07 확인) → 이제 진행 가능. 이미 했다면 지울 것.)
 - [ ] **WGC 캡처 백엔드** — `ICaptureService` 구현체는 `GdiCaptureService` 하나뿐. 전체화면 게임이 GDI 에서 검게 나오는 알려진 한계 때문에 seam 만 남겨 둔 상태. 실제로 `Windows.Graphics.Capture` 백엔드를 붙이면 "미리 비워 둔 자리"라는 블로그 글이 그때 성립한다(지금은 결말이 없어 글감에서 제외).
 - [ ] **`PrintWindow` 의 DWM 그림자 여백** — `GetWindowRect` 는 그림자를 포함한 사각형을 주므로 활성 창 캡처에 투명 여백이 생긴다. 해법인 `DWMWA_EXTENDED_FRAME_BOUNDS`(=9)와 `DwmGetWindowAttribute` 가 `Native.cs` 에 **선언만 돼 있고 쓰이지 않는다.**
   - (2026-07-17 보강) 결함이 더 뚜렷하게 드러나는 자리는 **폴백 경로**다 — `GdiCaptureService.cs:43-45` 는 `PrintWindow` 실패 시 `CopyFromScreen` 으로 같은 사각형을 뜨는데, 그 여백에는 투명이 아니라 **뒤에 있던 바탕화면 픽셀**이 박혀 창 둘레에 잡동사니 테두리가 생긴다.

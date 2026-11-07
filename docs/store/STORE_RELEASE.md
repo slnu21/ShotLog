@@ -224,7 +224,7 @@ powershell -ExecutionPolicy Bypass -File scripts\run-wack.ps1
 
 ## 7. Partner Center 제출
 - **Packages**: `.msixupload` 업로드.
-- **Store listing(언어별: 한국어/영어)**: `docs/store/listing.md` 의 카피 사용. 스크린샷 `docs/store/screenshots/*.png`(데스크톱 1366×768) 1~10장, 1:1 타일 `docs/store/assets/StoreTile-300x300.png`, 16:9 히어로 `Hero-1920x1080.png`.
+- **Store listing(언어별: 한국어/영어)**: `docs/store/listing.md` 의 카피 사용. 스크린샷 `docs/store/screenshots/<ko|en>/0N-*.png`(1920×1080, 순서대로) 5장, 1:1 타일 `docs/store/assets/StoreTile-300x300.png`, 16:9 히어로 `docs/store/assets/Hero-1920x1080.<ko|en>.png`. 재생성: `scripts/render-store-shots.ps1 -Build`.
 - **Privacy policy URL**(필수): GitHub Pages로 호스팅됨 →
   **`https://slnu21.github.io/ShotLog/store/privacy-policy.html`** (소스: `docs/store/privacy-policy.md`, main:/docs).
   ⚠️ 제출 전 정책 본문의 `[연락처 이메일]`/`[contact email]`을 실제 값으로 채울 것.

@@ -48,17 +48,10 @@ document. Everything stays on your device — ShotLog makes **no network calls**
 
 ### Screenshots
 
-**Inbox** — recent captures with inline memo/tag editing, search and preset filters.
-![Inbox](docs/store/screenshots/en/01-inbox.png)
-
-**Compose & Export** — filter, select, preview, and export portable Markdown.
-![Compose & Export](docs/store/screenshots/en/02-compose.png)
-
-**Settings** — presets, hotkeys, export options, autostart, and the language toggle.
-![Settings](docs/store/screenshots/en/03-settings.png)
-
-**Quick Note** — the memo card that appears right after a capture.
-![Quick Note](docs/store/screenshots/en/04-quicknote.png)
+![Capture + note](docs/store/screenshots/en/01-capture.png)
+![Annotate](docs/store/screenshots/en/02-annotate.png)
+![Markdown export](docs/store/screenshots/en/03-export.png)
+![Inbox](docs/store/screenshots/en/04-inbox.png)
 
 ### Build & run
 
@@ -103,17 +96,10 @@ ShotLog는 "캡처하면서 생각하는" 사람을 위한 가벼운 **트레이
 
 ### 스크린샷
 
-**인박스** — 최근 캡처 목록, 인라인 메모/태그 편집, 검색·프리셋 필터.
-![인박스](docs/store/screenshots/ko/01-inbox.png)
-
-**글쓰기 내보내기** — 필터·선택·미리보기 후 Markdown으로 내보내기.
-![글쓰기 내보내기](docs/store/screenshots/ko/02-compose.png)
-
-**설정** — 프리셋·단축키·내보내기·자동 실행·언어 전환.
-![설정](docs/store/screenshots/ko/03-settings.png)
-
-**빠른 메모** — 캡처 직후 나타나는 메모 카드.
-![빠른 메모](docs/store/screenshots/ko/04-quicknote.png)
+![캡처 + 메모](docs/store/screenshots/ko/01-capture.png)
+![주석](docs/store/screenshots/ko/02-annotate.png)
+![Markdown 내보내기](docs/store/screenshots/ko/03-export.png)
+![인박스](docs/store/screenshots/ko/04-inbox.png)
 
 ### 빌드 & 실행
 
