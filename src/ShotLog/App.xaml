@@ -99,6 +99,29 @@
       </Setter>
     </Style>
 
+    <!-- ===== Key caps (onboarding / hotkey guide) =====
+         ItemsSource = the caps of one gesture (OnboardingGuide.KeyCaps). Size follows the
+         ItemsControl's FontSize, which the cap text inherits. -->
+    <Style x:Key="KeyCaps" TargetType="ItemsControl">
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="ItemsPanel">
+        <Setter.Value>
+          <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+        </Setter.Value>
+      </Setter>
+      <Setter Property="ItemTemplate">
+        <Setter.Value>
+          <DataTemplate>
+            <Border Background="{StaticResource Surface2}" BorderBrush="{StaticResource BorderHi}"
+                    BorderThickness="1,1,1,2" CornerRadius="6" Padding="8,2,8,3" Margin="0,0,5,0" MinWidth="32">
+              <TextBlock Text="{Binding}" FontWeight="SemiBold" TextAlignment="Center"
+                         FontSize="{Binding FontSize, RelativeSource={RelativeSource AncestorType=ItemsControl}}"/>
+            </Border>
+          </DataTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
     <!-- ===== Buttons ===== -->
     <Style x:Key="Btn" TargetType="Button">
       <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>

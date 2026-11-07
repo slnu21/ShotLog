@@ -82,8 +82,21 @@ public partial class InboxWindow : Window
         _view = _all.Where(vm =>
             (_presetFilterId == null || vm.Record.PresetId == _presetFilterId) && vm.Matches(q)).ToList();
         List.ItemsSource = _view;
-        EmptyHint.Visibility = _view.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        EmptyHint.Text = _all.Count == 0 ? Strings.Inbox_Empty : Strings.Inbox_NoMatch;
+        bool none = _all.Count == 0;
+        EmptyHint.Visibility = !none && _view.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        EmptyPanel.Visibility = none ? Visibility.Visible : Visibility.Collapsed;
+        if (none) BuildEmptyGuide();
+    }
+
+    /// <summary>Same guidance as the welcome window, rebuilt on every reload so a hotkey changed in
+    /// Settings shows up here too.</summary>
+    private void BuildEmptyGuide()
+    {
+        string? g = App.TryGesture();
+        EmptyTry.Text = g != null ? Strings.Inbox_EmptyTry : Strings.Inbox_EmptyNoHotkey;
+        EmptyTryKeys.ItemsSource = OnboardingGuide.KeyCaps(g);
+        EmptyTryKeys.Visibility = g != null ? Visibility.Visible : Visibility.Collapsed;
+        EmptyGuide.SetRows(App.HotkeyRows());
     }
 
     /// <summary>Selects exactly the visible (filtered) captures, clearing any hidden selection so a

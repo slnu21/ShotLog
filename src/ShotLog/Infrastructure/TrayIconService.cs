@@ -26,6 +26,7 @@ public sealed class TrayIconService : IDisposable
     public event EventHandler? InboxRequested;
     public event EventHandler? ComposeRequested;
     public event EventHandler? SettingsRequested;
+    public event EventHandler? WelcomeRequested;
     public event EventHandler? ExitRequested;
 
     public TrayIconService()
@@ -103,6 +104,7 @@ public sealed class TrayIconService : IDisposable
         menu.Items.Add(Item(Strings.Tray_Inbox, _labels.Inbox, () => InboxRequested?.Invoke(this, EventArgs.Empty)));
         menu.Items.Add(Item(Strings.Tray_Compose, "", () => ComposeRequested?.Invoke(this, EventArgs.Empty)));
         menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add(Item(Strings.Tray_Welcome, "", () => WelcomeRequested?.Invoke(this, EventArgs.Empty)));
         menu.Items.Add(Item(Strings.Tray_Settings, "", () => SettingsRequested?.Invoke(this, EventArgs.Empty)));
         menu.Items.Add(Item(Strings.Tray_Exit, "", () => ExitRequested?.Invoke(this, EventArgs.Empty)));
         return menu;

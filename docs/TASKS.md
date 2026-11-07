@@ -5,7 +5,11 @@
 
 ## 진행 중
 
-<!-- 없음 -->
+- [ ] **1.5.0 온보딩 — 첫 실행 환영 창 + 빈 인박스 안내** — 2026-11-07 시작 · slug: `onboarding`
+  - 상태(2026-11-07): 구현·검증 완료, 브랜치에 커밋됨. `OnboardingGuide` + xUnit(`tests/ShotLog.Tests`, 21 통과) · `WelcomeWindow` · 트레이 "단축키 안내" · 인박스 empty-state · `--screens` 에 welcome/welcome-done/inbox-empty 렌더 추가. 라이브 UIA 확인 7항목 + 기존 사용자 흡수 확인(실 settings.json 은 백업 후 원복).
+  - 다음: 사용자 실사용 확인 → `/devlog onboarding` 으로 마감(백로그 `onboarding-polish` (1) 제거, 「제품 방향」2 의 온보딩 완료 표시).
+  - 미결: 워터마크·포커스 비주얼(`onboarding-polish` (2)(3))은 이번 단위에 넣을지 범위 보고 결정.
+  - 메모: 기존 사용자는 settings.json 존재 여부로 흡수(`HasSeenWelcome`). Win11 은 새 트레이 아이콘을 ^ 오버플로에 숨긴다 → 환영 창에서 안내.
 
 ## 백로그
 

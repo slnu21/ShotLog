@@ -121,6 +121,51 @@
   <data name="Tray_Exit" xml:space="preserve">
     <value>Exit</value>
   </data>
+  <data name="Tray_Welcome" xml:space="preserve">
+    <value>Hotkeys &amp; Tips</value>
+  </data>
+  <data name="Welcome_Title" xml:space="preserve">
+    <value>ShotLog — Welcome</value>
+  </data>
+  <data name="Welcome_Header" xml:space="preserve">
+    <value>ShotLog is running in your tray</value>
+  </data>
+  <data name="Welcome_Lead" xml:space="preserve">
+    <value>There is no main window. ShotLog waits in the system tray and works from hotkeys: capture the screen, write down why, done.</value>
+  </data>
+  <data name="Welcome_TryHeader" xml:space="preserve">
+    <value>Try it now — press</value>
+  </data>
+  <data name="Welcome_TryDesc" xml:space="preserve">
+    <value>The screen is captured and a small note card opens. Type one line and press Enter.</value>
+  </data>
+  <data name="Welcome_TryNoHotkey" xml:space="preserve">
+    <value>No capture hotkey is available right now, so try it with the button.</value>
+  </data>
+  <data name="Welcome_TryButton" xml:space="preserve">
+    <value>Capture now</value>
+  </data>
+  <data name="Welcome_DoneHeader" xml:space="preserve">
+    <value>Your first note is saved</value>
+  </data>
+  <data name="Welcome_DoneDesc" xml:space="preserve">
+    <value>Captures and their notes collect in the Inbox. Compose &amp; Export turns them into one Markdown document.</value>
+  </data>
+  <data name="Welcome_OpenInbox" xml:space="preserve">
+    <value>Open Inbox</value>
+  </data>
+  <data name="Welcome_AllHotkeys" xml:space="preserve">
+    <value>All hotkeys</value>
+  </data>
+  <data name="Welcome_TrayTip" xml:space="preserve">
+    <value>Can't see the tray icon? Windows may tuck it under the ^ arrow on the taskbar — drag it out to keep it in view. Left-click it to capture with a note; right-click for the menu.</value>
+  </data>
+  <data name="Welcome_ChangeHotkeys" xml:space="preserve">
+    <value>Change hotkeys</value>
+  </data>
+  <data name="Welcome_Start" xml:space="preserve">
+    <value>Got it</value>
+  </data>
   <data name="QuickNote_Title" xml:space="preserve">
     <value>ShotLog — Capture Note</value>
   </data>
@@ -268,11 +313,17 @@
   <data name="Inbox_DeleteButton" xml:space="preserve">
     <value>🗑 Delete</value>
   </data>
-  <data name="Inbox_Empty" xml:space="preserve">
-    <value>No captures yet. Try capturing with a hotkey.</value>
-  </data>
   <data name="Inbox_NoMatch" xml:space="preserve">
     <value>No captures match the filter.</value>
+  </data>
+  <data name="Inbox_EmptyTitle" xml:space="preserve">
+    <value>No captures yet</value>
+  </data>
+  <data name="Inbox_EmptyTry" xml:space="preserve">
+    <value>Press this anywhere to capture and add a note:</value>
+  </data>
+  <data name="Inbox_EmptyNoHotkey" xml:space="preserve">
+    <value>Capture from the tray icon (left-click), or set a hotkey in Settings.</value>
   </data>
   <data name="Inbox_DeleteConfirmFormat" xml:space="preserve">
     <value>Delete this capture?

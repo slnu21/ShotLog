@@ -1,0 +1,23 @@
+<UserControl x:Class="ShotLog.Onboarding.HotkeyGuide"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Focusable="False">
+  <!-- The hotkey table shared by the welcome window and the empty Inbox. Rows come from
+       App.HotkeyRows(), which skips switched-off hotkeys. -->
+  <ItemsControl x:Name="Rows" Focusable="False">
+    <ItemsControl.ItemTemplate>
+      <DataTemplate>
+        <Grid Margin="0,0,0,7">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
+          <TextBlock Grid.Column="0" Text="{Binding Label}" Foreground="{StaticResource TextMuted}"
+                     VerticalAlignment="Center" Margin="0,0,12,0"/>
+          <ItemsControl Grid.Column="1" ItemsSource="{Binding Keys}" Style="{StaticResource KeyCaps}"
+                        FontSize="11.5" VerticalAlignment="Center"/>
+        </Grid>
+      </DataTemplate>
+    </ItemsControl.ItemTemplate>
+  </ItemsControl>
+</UserControl>

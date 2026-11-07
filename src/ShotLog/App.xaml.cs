@@ -15,6 +15,7 @@ using ShotLog.Compose;
 using ShotLog.Inbox;
 using ShotLog.Infrastructure;
 using ShotLog.Models;
+using ShotLog.Onboarding;
 using ShotLog.Resources;
 using ShotLog.Settings;
 
@@ -37,6 +38,7 @@ public partial class App : Application
     private InboxWindow? _inbox;
     private ComposeWindow? _compose;
     private SettingsWindow? _settings;
+    private WelcomeWindow? _welcome;
 
     // UI language. The OS culture captured at load is the "system" baseline; ApplyCulture drives
     // resource lookup (Strings) and the thread UI culture for any new windows.
@@ -66,6 +68,7 @@ public partial class App : Application
         _tray?.RebuildMenu();
         _inbox?.Close();
         _compose?.Close();
+        _welcome?.Close();
     }
 
     protected override void OnStartup(StartupEventArgs e)
@@ -135,10 +138,21 @@ public partial class App : Application
         _tray.InboxRequested += (_, __) => ShowInbox();
         _tray.ComposeRequested += (_, __) => ShowCompose();
         _tray.SettingsRequested += (_, __) => ShowSettings();
+        _tray.WelcomeRequested += (_, __) => ShowWelcome();
         _tray.ExitRequested += (_, __) => Shutdown();
         _tray.Show();
 
         RegisterHotkeys();
+
+        // First run: the tray icon alone is not an introduction (it often starts hidden in the
+        // overflow). Marked seen as soon as it is shown, so a user who dismisses it — or kills the
+        // process — is not greeted again; the tray item reopens it on demand.
+        if (!Settings.Current.HasSeenWelcome)
+        {
+            Settings.Current.HasSeenWelcome = true;
+            Settings.Save();
+            ShowWelcome();
+        }
     }
 
     /// <summary>
@@ -326,6 +340,7 @@ public partial class App : Application
         }
         if (string.IsNullOrEmpty(s.ActivePresetId) || s.Presets.All(p => p.Id != s.ActivePresetId))
             s.ActivePresetId = s.Presets[0].Id;
+        s.HasSeenWelcome = OnboardingGuide.ResolveHasSeenWelcome(Settings.FileExistedAtLoad, s.HasSeenWelcome);
         Settings.Save();
     }
 
@@ -386,6 +401,7 @@ public partial class App : Application
                 if (Settings.Current.NotifyOnCapture)
                     _tray?.Notify("ShotLog", SavedNotification(preset.Name, Path.GetFileName(path)));
                 _inbox?.ReloadIfVisible();
+                _welcome?.MarkCaptured();
             }
             finally
             {
@@ -477,7 +493,13 @@ public partial class App : Application
     private void OpenQuickNote(System.Drawing.Bitmap bmp)
     {
         var w = new QuickNoteWindow(bmp, Settings, Captures);
-        w.Saved += () => _inbox?.ReloadIfVisible();
+        w.Saved += () =>
+        {
+            _inbox?.ReloadIfVisible();
+            _welcome?.MarkCaptured();
+        };
+        // Saved or discarded, bring back a welcome that stepped aside for its "Capture now" button.
+        w.Closed += (_, __) => RestoreWelcome();
         w.Show();
         w.Activate();
     }
@@ -550,10 +572,74 @@ public partial class App : Application
                 AutoStartService.Apply(Settings.Current.AutoStart);
                 if (Settings.Current.Language != _currentLang) ApplyLanguageChange();
                 _inbox?.ReloadIfVisible();
+                _welcome?.Refresh(HotkeyRows(), TryGesture());
             };
             _settings.Closed += (_, __) => _settings = null;
         }
         ShowWindow(_settings);
+    }
+
+    private void ShowWelcome()
+    {
+        if (_welcome == null)
+        {
+            _welcome = new WelcomeWindow(HotkeyRows(), TryGesture());
+            _welcome.TryCaptureRequested += TryCaptureFromWelcome;
+            _welcome.InboxRequested += ShowInbox;
+            _welcome.SettingsRequested += ShowSettings;
+            _welcome.Closed += (_, __) => _welcome = null;
+        }
+        ShowWindow(_welcome);
+    }
+
+    /// <summary>
+    /// "Capture now" from the welcome: step the welcome aside first, or the user's first capture is
+    /// a picture of the welcome window. Hide() alone is not enough — DWM has not repainted yet when
+    /// CopyFromScreen runs on the same tick — hence the short delay. The QuickNote's Closed brings
+    /// the welcome back; if no QuickNote opened (the capture failed), bring it back here.
+    /// </summary>
+    private void TryCaptureFromWelcome()
+    {
+        _welcome?.Hide();
+        var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
+        t.Tick += (_, __) =>
+        {
+            t.Stop();
+            CaptureMonitorWithNote();
+            if (!Windows.OfType<QuickNoteWindow>().Any()) RestoreWelcome();
+        };
+        t.Start();
+    }
+
+    private void RestoreWelcome()
+    {
+        if (_welcome != null && !_welcome.IsVisible) ShowWindow(_welcome);
+    }
+
+    /// <summary>The hotkey table for the welcome and the empty Inbox, memo flows first (they are
+    /// the product); switched-off hotkeys are left out.</summary>
+    public static IReadOnlyList<HotkeyRow> HotkeyRows()
+    {
+        var s = Settings.Current;
+        return OnboardingGuide.Rows(new (string, string?)[]
+        {
+            (Strings.Tray_CaptureNote, s.NoteHotkey),
+            (Strings.Tray_CaptureRegion, s.RegionHotkey),
+            (Strings.Tray_CaptureWindow, s.WindowHotkey),
+            (Strings.Tray_CaptureMonitor, s.InstantHotkey),
+            (Strings.Tray_CaptureClipboard, s.ClipboardHotkey),
+            (Strings.Tray_Inbox, s.InboxHotkey),
+        });
+    }
+
+    /// <summary>The gesture to invite a new user to press: the first memo flow whose hotkey this
+    /// process actually holds. Null when none is live (switched off, or taken by another app).</summary>
+    public static string? TryGesture()
+    {
+        var s = Settings.Current;
+        return OnboardingGuide.PickTryGesture(
+            new[] { s.NoteHotkey, s.RegionHotkey, s.WindowHotkey },
+            g => HotkeyManager.TryParse(g, out uint mods, out uint vk) && HoldsChord(mods, vk));
     }
 
     private static void ShowWindow(Window w)
@@ -916,6 +1002,16 @@ public partial class App : Application
             var quick = new QuickNoteWindow(StoreShotArt.BrowserScene(StoreShotArt.Scene.CheckoutError, en), Settings, Captures);
             quick.MemoBox.Text = seed[0].Memo;
             ShotWindow(quick, () => quick.MemoBox.CaretIndex = quick.MemoBox.Text.Length, outDir, "quicknote.png", sb);
+
+            // Onboarding. Hotkeys are not registered on this path, so App.TryGesture() would say
+            // "none live"; the welcome is handed the default memo gesture to show the real first run.
+            // The empty Inbox keeps the no-hotkey variant, which is what TryGesture gives here.
+            ShotWindow(new WelcomeWindow(HotkeyRows(), Settings.Current.NoteHotkey), null, outDir, "welcome.png", sb);
+            var welcomeDone = new WelcomeWindow(HotkeyRows(), Settings.Current.NoteHotkey);
+            welcomeDone.MarkCaptured();
+            ShotWindow(welcomeDone, null, outDir, "welcome-done.png", sb);
+            var emptyInbox = new InboxWindow(Settings, new CaptureStore());
+            ShotWindow(emptyInbox, () => emptyInbox.ReloadList(), outDir, "inbox-empty.png", sb);
 
             sb.AppendLine("RESULT=OK outDir=" + outDir);
         }
