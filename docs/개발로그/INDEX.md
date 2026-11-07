@@ -4,6 +4,9 @@
 
 새 항목 추가 시: `docs/개발로그/YYYY-MM-DD-NN-<slug>.md` 생성 + 이 파일 상단(해당 날짜 섹션)에 한 줄 추가.
 
+## 2026-11-07
+- [(10) 스토어 리스팅 개편 — 결과물을 보여줘야 할 자리가 빈칸이었다 — 조회 대비 전환이 낮다는 진단으로 리스팅을 다시 짰다. 옛 스크린샷은 검은 캔버스 위 창 하나, 자리표시자 캡처, 캡션 없음, 첫 장이 인박스, 그리고 **02-compose 의 렌더 미리보기가 빈칸**(WebView2 는 RenderTargetBitmap 에 안 찍힘). 2단계 파이프라인: --screens 는 재료(창 2x 렌더·StoreShotArt 합성 "데모 쇼핑"·**실제 exporter 출력**)만, render-store-shots.ps1 이 헤드리스 Chrome 으로 scene.html 을 1920×1080 으로 — 5장(capture·annotate·export·inbox·local)+히어로 ko/en, 한 시나리오("결제 500 에러 조사"). 한국어가 구워진 BuildHero 제거. listing.md 문제 제기형 짧은 설명·"이런 분께"·다섯 가지 캡처·쓰임새 키워드 7개. 블로그 원고용 옛 스크린샷은 docs/blog/images 로 보존. 함정: PS5.1 Get-Content -Raw 의 note property 가 ConvertTo-Json 을 객체로 만든다. 빌드 0/0 · selftest OK](2026-11-07-01-store-listing-v2.md)
+
 ## 2026-07-21
 - [(9) 1.4.0.0 배포 준비 — 코드는 끝났는데 배포는 시작도 안 돼 있었다 — 단축키 레코더는 1.3.0.0 제출(07-17) *뒤*인 07-20에 머지돼 코드로는 끝났지만, 버전 3곳은 아직 1.3.0.0, listing.md What's new 도 v1.3.0, 빌드된 .msixupload 는 07-17자(기능 미포함)라 새 기능이 갈 통로가 하나도 없었다. 버전 1.4.0.0 세 곳 동기화(SemVer minor: 새 기능+빈 값=끄기 동작 변경), listing.md What's new v1.4.0 한/영(v1.3.0 은 이전 버전 줄로), STORE_RELEASE.md 이력 표 1.4.0.0 행 + 1.3.0.0 게시 완료(2026-07-17, 사용자 확인). **스크린샷은 재생성했다가 되돌렸다** — ShotWindow 가 설정 창을 고정 1366×768 상단(프리셋)만 프레이밍해 레코더가 스크롤 밖, 재생성본이 기존과 사실상 동일(34,386→34,399B). 빌드 0/0 · selftest OK. MSIX §8 클린 리빌드+번들 내부 버전 검증은 머지 후 main 에서. Partner Center 업로드·제출은 확인 게이트+수동이라 범위 밖](2026-07-21-01-store-1.4.0.md)
 

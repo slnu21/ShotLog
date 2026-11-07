@@ -5,7 +5,10 @@ Partner Center의 언어별 Store listing 입력에 사용하세요. 한국어/�
 - **앱 이름 / App name:** ShotLog
 - **스토어 제품 페이지 / Store product page:** https://apps.microsoft.com/detail/9PC70G3LNQ8Q (제품 ID `9PC70G3LNQ8Q`, 게시자 SlnU)
 - **카테고리 / Category:** 생산성 (Productivity) — 보조: 유틸리티 및 도구 (Utilities & tools)
-- **검색 키워드 / Search terms:** 스크린샷, 캡처, 메모, 마크다운, 노트, screenshot, capture, markdown, notes, annotate, screenshot organizer
+- **검색 키워드 / Search terms** (Partner Center 는 언어별 최대 7개 — 일반어 "스크린샷/캡처"는 기본 캡처 도구·대형 무료 앱이 독식하므로 **쓰임새 조합어**로 간다):
+  - ko: `스크린샷 메모` · `캡처 메모` · `마크다운` · `버그 리포트` · `작업 일지` · `스크린샷 정리` · `Obsidian`
+  - en: `screenshot notes` · `screenshot markdown` · `bug report` · `annotate screenshot` · `screenshot organizer` · `work log` · `obsidian`
+- **스크린샷 / Screenshots:** `screenshots/<ko|en>/01~05` 순서 그대로 + 히어로 `assets/Hero-1920x1080.<ko|en>.png` — 상세는 `screenshots/README.md`.
 - **시스템 요구사항 / System requirements:** Windows 10 버전 1809(빌드 17763) 이상, x64
 
 ---
@@ -13,14 +16,24 @@ Partner Center의 언어별 Store listing 입력에 사용하세요. 한국어/�
 ## 한국어
 
 ### 짧은 설명 (Short description)
-화면을 캡처하고 곧바로 메모를 붙여, 프리셋 폴더에 정리하고 Markdown으로 내보내는 트레이 도구.
+왜 찍었는지 잊어버린 스크린샷은 이제 그만. 찍는 순간 한 줄 메모를 붙이고, 모아서 Markdown 문서로 내보내세요.
 
 ### 설명 (Description)
-ShotLog는 "캡처하고, 메모하고, 한 번에 정리"를 위한 가벼운 시스템 트레이 앱입니다. 단축키 한 번으로 화면을 잡고, 떠오른 생각을 바로 적어 두면, 나중에 인박스에서 검토하고 Markdown 문서로 깔끔하게 내보낼 수 있습니다. 모든 데이터는 내 PC에만 저장되며, 네트워크 전송이 전혀 없습니다.
+스크린샷 폴더를 열면 `Screenshot (47).png`, `(48).png`… 화면은 그대로인데 **왜 찍었는지는 남아 있지 않습니다.** ShotLog는 그 이유가 가장 선명한 순간 — 찍은 직후 — 에 한 줄을 남기게 해 주는 트레이 앱입니다.
+
+단축키를 누르면 화면이 잡히고 작은 메모 카드가 뜹니다. 적고 Enter를 누르면 프리셋 폴더로 분류까지 끝납니다. 쌓인 캡처는 인박스에서 다시 보고, 시간순 Markdown 문서 한 편으로 내보낼 수 있습니다.
+
+**이런 분께**
+- **버그 재현을 기록하는 개발자·QA** — 단계마다 찍고 한 줄씩 적으면, 그대로 이슈에 붙일 리포트가 됩니다.
+- **공부·리서치 노트를 쓰는 분** — 강의 화면이나 자료를 찍으면서 요점을 적고, 나중에 문서로 묶습니다.
+- **Obsidian·Markdown으로 작업 일지를 쓰는 분** — 내보낸 문서와 이미지 폴더가 볼트에 그대로 들어갑니다.
+
+모든 데이터는 내 PC에만 저장됩니다. 네트워크 호출이 전혀 없고, 계정도 필요 없습니다.
 
 **주요 기능**
-- 네 가지 캡처: 즉시 캡처(활성 모니터 → 활성 프리셋 바로 저장), 캡처+메모, 영역 선택, 활성 창
-- 전역 단축키 — 어떤 앱 위에서도 동작, 단축키는 직접 변경 가능
+- 다섯 가지 캡처: 즉시 캡처(활성 모니터 → 활성 프리셋 바로 저장), 캡처+메모, 영역 선택, 활성 창, 클립보드로 바로 복사
+- 주석 — 저장 전에 펜·형광펜·화살표·박스·텍스트로 표시(저장한 캡처도 인박스에서 다시 편집)
+- 전역 단축키 — 어떤 앱 위에서도 동작, 원하는 키를 눌러서 지정(쓰지 않는 단축키는 끌 수 있음)
 - 프리셋 — 저장 폴더·색상·기본 태그를 묶어 두고 캡처 시 한 번에 선택
 - 인박스 — 최근 캡처를 썸네일로 모아 보고, 메모/태그를 즉석에서 편집·검색·필터·삭제
 - 글쓰기 내보내기 — 태그/프리셋/기간으로 골라 시간순 Markdown 문서로 내보내기(이미지 폴더 포함, GitHub·Obsidian·VS Code에서 그대로 열림)
@@ -45,14 +58,24 @@ _이전 버전 v1.3.0: 조용히 실패하던 자리 정리 — 손상된 설정
 ## English
 
 ### Short description
-A tray app to capture your screen, jot a note on the spot, sort it into preset folders, and export to Markdown.
+Never forget why you took a screenshot. Add a one-line note the moment you capture, then export your captures as a Markdown document.
 
 ### Description
-ShotLog is a lightweight system-tray app for "capture, note, organize — in one go." Grab the screen with a single hotkey, type the thought that prompted it, then review everything later in the Inbox and export a clean Markdown document. Everything stays on your PC — ShotLog makes no network calls.
+Open your screenshots folder: `Screenshot (47).png`, `(48).png`… The pixels are all there, but **the reason you took them is gone.** ShotLog is a tray app that lets you write that reason down at the moment it's clearest — right after you capture.
+
+Press a hotkey, the screen is grabbed, and a small note card appears. Type a line, hit Enter, and it's filed into its preset folder. Later, review everything in the Inbox and export it as one chronological Markdown document.
+
+**Made for**
+- **Developers and QA logging a bug repro** — capture each step with a line of context, and you already have a report to paste into the issue.
+- **Study and research notes** — grab slides or sources as you go, jot the point, bundle them into a document later.
+- **Obsidian / Markdown work logs** — the exported document and its images folder drop straight into your vault.
+
+Everything stays on your PC. No network calls, no account.
 
 **Highlights**
-- Four capture modes: instant (active monitor → active preset), capture + note, region select, and active window
-- Global hotkeys that work over any app, fully remappable
+- Five capture modes: instant (active monitor → active preset), capture + note, region select, active window, and straight to the clipboard
+- Annotate — pen, highlighter, arrows, boxes and text before you save (re-edit saved captures from the Inbox too)
+- Global hotkeys that work over any app — set one by pressing it, and switch off the ones you don't need
 - Presets that bundle a destination folder, an accent color, and default tags — pick one at capture time
 - Inbox to browse recent captures as thumbnails and edit memos/tags inline, with search, preset filter, and delete
 - Export to portable Markdown — filter by tag/preset/date, pick what to include, and get a chronological document plus an images folder that opens anywhere (GitHub, Obsidian, VS Code)

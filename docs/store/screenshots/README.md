@@ -1,31 +1,34 @@
 # Store 리스팅 스크린샷 / Store listing screenshots
 
-`--screens` dev 훅이 샘플 캡처를 시드해 주요 창을 렌더한 결과입니다. 각 PNG는 데스크톱 스토어 최소
-요건인 **1366×768**(다크 캔버스 합성)이며, **한국어(`ko/`)와 영어(`en/`)** 두 세트를 제공합니다.
+**1920×1080** PNG 5장 + 16:9 히어로를 **한국어(`ko/`)·영어(`en/`)** 두 세트로 제공합니다. 파일명 순서가 곧 리스팅 순서입니다.
 
-| 파일 | 내용 / Window |
-|---|---|
-| `01-inbox.png` | 인박스 / Inbox — 최근 캡처, 인라인 메모·태그, 프리셋 필터 |
-| `02-compose.png` | 글쓰기 내보내기 / Compose & Export — 태그·프리셋·기간 필터 + Markdown 미리보기 |
-| `03-settings.png` | 설정 / Settings — 프리셋·단축키·내보내기·자동 실행·**언어** |
-| `04-quicknote.png` | 빠른 메모 / Quick Note — 캡처 직후 메모 카드 |
+| 파일 | 장면 / Scene | 말하려는 것 |
+|---|---|---|
+| `01-capture.png` | 실제 앱 위에 뜬 메모 카드 / Note card over a real app | 핵심 가치 — 찍는 순간 "왜"를 남긴다 |
+| `02-annotate.png` | 주석이 들어간 캡처 / Annotated capture | 화살표·박스로 콕 집기 |
+| `03-export.png` | Markdown 원문 + 렌더 결과 / Markdown source + rendered | 결과물 — 어디서나 열리는 문서 |
+| `04-inbox.png` | 인박스 / Inbox | 나중에 찾고 고치기 |
+| `05-local.png` | 로컬 전용 + 기능 요약 / Local-only + highlights | 신뢰 · 기능 범위 |
 
-- 한국어 리스팅(ko-KR) → `ko/*.png`
-- 영어 리스팅(en-US) → `en/*.png`
+히어로: `../assets/Hero-1920x1080.ko.png` · `../assets/Hero-1920x1080.en.png`.
+설정 창은 의도적으로 뺐습니다 — 설치를 설득하지 못하는 화면이라서입니다.
 
 ## 재생성 / Regenerate
 
 ```powershell
-dotnet build ShotLog.sln
-# 언어별로 culture를 적용해 렌더 (샘플 데이터도 해당 언어로 시드됨)
-dotnet run --project src/ShotLog/ShotLog.csproj --no-build -- --screens "docs\store\screenshots\ko" ko
-dotnet run --project src/ShotLog/ShotLog.csproj --no-build -- --screens "docs\store\screenshots\en" en
+powershell -ExecutionPolicy Bypass -File scripts\render-store-shots.ps1 -Build
 ```
 
-세 번째 인자(`ko`/`en`)를 생략하면 OS 언어를 따릅니다.
+두 단계로 나뉩니다.
+
+1. **재료** — 앱의 `--screens <dir> <ko|en>` dev 훅이 샘플 시나리오("결제 500 에러 조사")를 시드해 창 렌더(2x), 합성 앱 화면(`StoreShotArt`), **실제 내보내기 결과**(`export.md`/`export.html`)를 `%TEMP%\ShotLog-store-shots\<lang>\` 에 씁니다.
+2. **조립** — 헤드리스 Chrome(없으면 Edge)이 `scripts/store-shots/scene.html` 로 재료를 배치하고 캡션을 얹어 찍습니다.
+
+캡션 문구는 `scene.html` 의 `COPY` 한 곳에서 고칩니다(앱 UI 문자열이 아니므로 `_gen_strings.py` 대상 아님).
+캡션 폰트(Pretendard)는 jsDelivr 에서 받으며, 오프라인이면 맑은 고딕으로 대체됩니다.
 
 ## 참고 / Notes
 
-- Partner Center는 데스크톱 스크린샷 **1~10장**(1366×768 이상, PNG)을 언어별로 받습니다.
-- 여기 이미지는 합성 샘플 데이터로 만든 **프로그램 렌더**입니다. 원하면 실데이터로 직접 캡처해 교체하면 더 좋습니다.
-- 1:1 타일 / 16:9 히어로 등 프로모 아트는 `../assets/` 에 있습니다.
+- Partner Center는 데스크톱 스크린샷 **1~10장**(1366×768 이상, PNG)을 언어별로 받습니다 — ko-KR 에 `ko/`, en-US 에 `en/`.
+- 캡처된 앱 화면은 전부 합성입니다(가상의 "데모 쇼핑", 도메인은 예약 도메인 `example.com`). 실제 제품·브랜드는 나오지 않습니다.
+- 메모 카드의 파일명 미리보기(`MapLabel`)는 렌더 시각을 따르므로 실행할 때마다 바뀝니다(TASKS의 `CapturedAt` 항목과 같은 뿌리).
