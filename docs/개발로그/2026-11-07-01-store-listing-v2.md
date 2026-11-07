@@ -1,6 +1,6 @@
 # (10) 스토어 리스팅 개편 — 결과물을 보여줘야 할 자리가 빈칸이었다
 
-브랜치 `develop-store-listing-v2` · 머지 `<merge-hash>` · 커밋 `5503904` · 관련: TASKS 「제품 방향 (2026-11-07)」
+브랜치 `develop-store-listing-v2` · 머지 `b0fe89a` · 커밋 `5503904` · `ea57efc` · 관련: TASKS 「제품 방향 (2026-11-07)」
 
 ## 배경
 
