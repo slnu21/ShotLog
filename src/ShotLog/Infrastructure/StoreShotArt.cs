@@ -138,6 +138,39 @@ public static class StoreShotArt
         return new RectangleF(24 * s, y0 + 92 * s, 980 * s, 34 * s);
     }
 
+    /// <summary>The value text of checkout field <paramref name="index"/> (0 name, 1 email, 2 card, 3
+    /// expiry) — the line a user would drag over, not the whole input box.</summary>
+    public static RectangleF FieldValueRect(int w, int index)
+    {
+        float s = w / 1600f;
+        float y = 200 * s + 70 * s + index * 86 * s;
+        return new RectangleF(76 * s, y + 33 * s, 300 * s, 30 * s);
+    }
+
+    /// <summary>
+    /// Mosaics <paramref name="r"/> with the annotator's own <see cref="Redactor.Pixelate"/>, so the
+    /// listing shows exactly what the tool produces rather than an imitation. Mutates in place.
+    /// </summary>
+    public static void Mosaic(Bitmap bmp, RectangleF r, int block)
+    {
+        var rect = Rectangle.Round(r);
+        int x = rect.X, y = rect.Y, w = rect.Width, h = rect.Height;
+        if (!Redactor.Clamp(ref x, ref y, ref w, ref h, bmp.Width, bmp.Height)) return;
+        var area = new Rectangle(x, y, w, h);
+        var data = bmp.LockBits(area, System.Drawing.Imaging.ImageLockMode.ReadWrite,
+            System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+        try
+        {
+            var buf = new byte[w * h * 4];
+            for (int row = 0; row < h; row++)
+                System.Runtime.InteropServices.Marshal.Copy(data.Scan0 + row * data.Stride, buf, row * w * 4, w * 4);
+            Redactor.Pixelate(buf, w, h, block);
+            for (int row = 0; row < h; row++)
+                System.Runtime.InteropServices.Marshal.Copy(buf, row * w * 4, data.Scan0 + row * data.Stride, w * 4);
+        }
+        finally { bmp.UnlockBits(data); }
+    }
+
     /// <summary>
     /// Draws what AnnotationWindow would leave on <paramref name="bmp"/>: a red box around the console
     /// error, an arrow toward it and a short text label. Mutates in place.

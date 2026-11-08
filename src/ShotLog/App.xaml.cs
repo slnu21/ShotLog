@@ -985,6 +985,13 @@ public partial class App : Application
                 host.Save(Path.Combine(outDir, "host.png"), System.Drawing.Imaging.ImageFormat.Png);
             using (var ann = StoreShotArt.BrowserScene(StoreShotArt.Scene.Console, en, 1920, 1200))
             {
+                // 1.5.0: the email and card values are mosaicked the way the annotator does it —
+                // S strength (12 px cells at 1600 wide, scaled to this render). S rather than the M
+                // default because thin dark text on white averages to near-white at 20 px and would
+                // read as an empty field in a thumbnail.
+                int cell = (int)Math.Round(12 * ann.Width / 1600.0);
+                StoreShotArt.Mosaic(ann, StoreShotArt.FieldValueRect(ann.Width, 1), cell);
+                StoreShotArt.Mosaic(ann, StoreShotArt.FieldValueRect(ann.Width, 2), cell);
                 StoreShotArt.Annotate(ann, annotLabel);
                 ann.Save(Path.Combine(outDir, "annotated.png"), System.Drawing.Imaging.ImageFormat.Png);
             }
