@@ -29,13 +29,19 @@ public partial class QuickNoteWindow : Window
     private Preset _selected;
     private bool _saved;
 
+    /// <summary>When the screen was captured — not when the note is saved. The product is a
+    /// chronological work log; a memo that takes five minutes to write must not move its capture
+    /// five minutes later, nor reorder it behind captures taken in the meantime.</summary>
+    private readonly DateTimeOffset _capturedAt;
+
     /// <summary>Raised after a successful save (so the Inbox can refresh).</summary>
     public event Action? Saved;
 
-    public QuickNoteWindow(System.Drawing.Bitmap bmp, SettingsStore settings, CaptureStore captures)
+    public QuickNoteWindow(System.Drawing.Bitmap bmp, DateTimeOffset capturedAt, SettingsStore settings, CaptureStore captures)
     {
         InitializeComponent();
         _bmp = bmp;
+        _capturedAt = capturedAt;
         _settings = settings;
         _captures = captures;
         _selected = App.ActivePreset();
@@ -98,8 +104,7 @@ public partial class QuickNoteWindow : Window
 
     private void UpdateMapLabel()
     {
-        string stamp = DateTimeOffset.Now.ToString("yyyy-MM-dd_HH-mm-ss");
-        MapLabel.Text = $"🔗 {_selected.Name} · {stamp}.png" + (_settings.Current.SidecarEnabled ? " (+.md)" : "");
+        MapLabel.Text = $"🔗 {_selected.Name} · {CaptureIO.FileStem(_capturedAt)}.png" + (_settings.Current.SidecarEnabled ? " (+.md)" : "");
     }
 
     // ---- tags ----
@@ -180,12 +185,11 @@ public partial class QuickNoteWindow : Window
 
         try
         {
-            var at = DateTimeOffset.Now;
-            string path = CaptureIO.SavePng(_bmp, _selected.FolderPath, at);
+            string path = CaptureIO.SavePng(_bmp, _selected.FolderPath, _capturedAt);
             var rec = new CaptureRecord
             {
                 Id = Guid.NewGuid().ToString("N"),
-                CapturedAt = at,
+                CapturedAt = _capturedAt,
                 ImagePath = path,
                 PresetId = _selected.Id,
                 PresetName = _selected.Name,

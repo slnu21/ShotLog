@@ -5,7 +5,9 @@
 
 ## 진행 중
 
-<!-- 없음 -->
+- [ ] **1.5.0 `CapturedAt` = 캡처 시각** — 2026-11-08 시작 · slug: `captured-at`
+  - 상태: 구현·검증 완료, 브랜치에 커밋됨. 메모/영역/창 흐름이 캡처 순간에 시각을 찍어 `QuickNoteWindow(bmp, capturedAt, …)` 로 넘김 → 레코드·파일명·"저장될 이름" 라벨이 전부 그 시각. `CaptureIO.FileStem`(InvariantCulture) 단일화 + 테스트. 라이브: 4초 뒤 라벨 재렌더해도 캡처 시각 유지.
+  - 다음: `/devlog captured-at` → 1.5.0 릴리스 준비(버전 1.5.0.0 동기화 · What's new · 리스팅 스크린샷 ② 모자이크 장면 · MSIX).
 
 ## 백로그
 

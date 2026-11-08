@@ -10,11 +10,19 @@ namespace ShotLog.Infrastructure;
 /// <summary>Writes capture PNGs and their optional same-named .md sidecars to disk.</summary>
 public static class CaptureIO
 {
+    /// <summary>
+    /// The file name (without extension) a capture taken at <paramref name="at"/> gets. One place, so
+    /// the QuickNote's "will be saved as" label and the file actually written cannot disagree.
+    /// Invariant culture: a culture with its own calendar or digits must not rename files.
+    /// </summary>
+    public static string FileStem(DateTimeOffset at)
+        => at.ToString("yyyy-MM-dd_HH-mm-ss", System.Globalization.CultureInfo.InvariantCulture);
+
     /// <summary>Saves <paramref name="bmp"/> as a timestamped PNG in <paramref name="folder"/>; returns the full path.</summary>
     public static string SavePng(System.Drawing.Bitmap bmp, string folder, DateTimeOffset at)
     {
         Directory.CreateDirectory(folder);
-        string baseName = at.ToString("yyyy-MM-dd_HH-mm-ss");
+        string baseName = FileStem(at);
         string path = Path.Combine(folder, baseName + ".png");
         int i = 2;
         while (File.Exists(path))
