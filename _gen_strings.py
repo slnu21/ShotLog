@@ -179,6 +179,8 @@ DATA = [
     ("Annot_Arrow", "Arrow", "화살표"),
     ("Annot_Rect", "Rectangle", "사각형"),
     ("Annot_Text", "Text box", "텍스트 상자"),
+    ("Annot_Mosaic", "Mosaic — drag over what to hide (changes the saved pixels)", "모자이크 — 가릴 곳을 드래그 (저장되는 픽셀 자체가 바뀜)"),
+    ("Annot_Blur", "Blur — drag over what to hide (changes the saved pixels)", "블러 — 가릴 곳을 드래그 (저장되는 픽셀 자체가 바뀜)"),
     ("Annot_Undo", "Undo", "실행취소"),
     ("Annot_Clear", "Clear all", "모두 지우기"),
     ("Annot_Color", "Color", "색상"),

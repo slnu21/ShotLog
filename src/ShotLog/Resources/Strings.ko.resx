@@ -543,6 +543,12 @@
   <data name="Annot_Text" xml:space="preserve">
     <value>텍스트 상자</value>
   </data>
+  <data name="Annot_Mosaic" xml:space="preserve">
+    <value>모자이크 — 가릴 곳을 드래그 (저장되는 픽셀 자체가 바뀜)</value>
+  </data>
+  <data name="Annot_Blur" xml:space="preserve">
+    <value>블러 — 가릴 곳을 드래그 (저장되는 픽셀 자체가 바뀜)</value>
+  </data>
   <data name="Annot_Undo" xml:space="preserve">
     <value>실행취소</value>
   </data>
