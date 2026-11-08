@@ -451,9 +451,10 @@ public partial class App : Application
     {
         try
         {
+            var at = DateTimeOffset.Now;
             var shot = _capture.CaptureActiveMonitor();
             // QuickNote takes ownership of the bitmap (disposes it on close).
-            OpenQuickNote(shot.Image);
+            OpenQuickNote(shot.Image, at);
         }
         catch { NotifyCaptureFailed(); }
     }
@@ -462,12 +463,14 @@ public partial class App : Application
     {
         try
         {
+            // The screen is frozen here; however long the region takes to pick, this is the moment.
+            var at = DateTimeOffset.Now;
             var shot = _capture.CaptureActiveMonitor();
             try
             {
                 var win = new RegionSelectWindow(shot);
                 bool ok = win.ShowDialog() == true && win.Result != null;
-                if (ok) OpenQuickNote(win.Result!);
+                if (ok) OpenQuickNote(win.Result!, at);
             }
             finally
             {
@@ -481,18 +484,20 @@ public partial class App : Application
     {
         try
         {
+            var at = DateTimeOffset.Now;
             var bmp = _capture.CaptureActiveWindow();
             // null = no foreground window, or its rect was unusable. An explicit user action that
             // does nothing at all is indistinguishable from a broken hotkey, so say so.
-            if (bmp != null) OpenQuickNote(bmp);
+            if (bmp != null) OpenQuickNote(bmp, at);
             else NotifyCaptureFailed();
         }
         catch { NotifyCaptureFailed(); }
     }
 
-    private void OpenQuickNote(System.Drawing.Bitmap bmp)
+    /// <param name="capturedAt">Stamped by the caller at the moment of capture, before any UI.</param>
+    private void OpenQuickNote(System.Drawing.Bitmap bmp, DateTimeOffset capturedAt)
     {
-        var w = new QuickNoteWindow(bmp, Settings, Captures);
+        var w = new QuickNoteWindow(bmp, capturedAt, Settings, Captures);
         w.Saved += () =>
         {
             _inbox?.ReloadIfVisible();
@@ -961,7 +966,7 @@ public partial class App : Application
             for (int i = 0; i < seed.Length; i++)
             {
                 var at = t0.AddMinutes(minutes[i]).AddSeconds(i * 13);
-                string png = Path.Combine(sampleDir, $"{at:yyyy-MM-dd_HH-mm-ss}.png");
+                string png = Path.Combine(sampleDir, CaptureIO.FileStem(at) + ".png");
                 using (var bmp = StoreShotArt.BrowserScene(seed[i].Scene, en))
                 {
                     if (seed[i].Annotated) StoreShotArt.Annotate(bmp, annotLabel);
@@ -999,7 +1004,7 @@ public partial class App : Application
             var inbox = new InboxWindow(Settings, Captures);
             ShotWindow(inbox, () => inbox.ReloadList(), outDir, "inbox.png", sb);
 
-            var quick = new QuickNoteWindow(StoreShotArt.BrowserScene(StoreShotArt.Scene.CheckoutError, en), Settings, Captures);
+            var quick = new QuickNoteWindow(StoreShotArt.BrowserScene(StoreShotArt.Scene.CheckoutError, en), t0, Settings, Captures);
             quick.MemoBox.Text = seed[0].Memo;
             ShotWindow(quick, () => quick.MemoBox.CaretIndex = quick.MemoBox.Text.Length, outDir, "quicknote.png", sb);
 
