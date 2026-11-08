@@ -178,6 +178,8 @@ public static class Strings
     public static string Annot_Arrow => G("Annot_Arrow");
     public static string Annot_Rect => G("Annot_Rect");
     public static string Annot_Text => G("Annot_Text");
+    public static string Annot_Mosaic => G("Annot_Mosaic");
+    public static string Annot_Blur => G("Annot_Blur");
     public static string Annot_Undo => G("Annot_Undo");
     public static string Annot_Clear => G("Annot_Clear");
     public static string Annot_Color => G("Annot_Color");

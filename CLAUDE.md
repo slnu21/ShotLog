@@ -80,6 +80,7 @@ Records are reference types: mutate one in place, then call `Save()`. Beyond the
 ## Gotchas
 
 - **Bitmap ownership.** Captured `System.Drawing.Bitmap`s must be disposed exactly once. Instant capture disposes in a `finally`; `QuickNoteWindow` and `RegionSelectWindow` take ownership and dispose on close. When adding a flow that creates or passes a bitmap, be explicit about who disposes it.
+- **Mosaic / blur rewrite the pixels, they do not cover them.** `AnnotationWindow` writes them into its `WriteableBitmap` background via `Redactor` (pure, unit-tested). Never re-implement them as an element on the `InkCanvas`: children are selectable, so the Select tool could drag the patch aside, and the hidden content would still be under it in the baked PNG.
 - **Never throw on a hotkey or on store IO** — the codebase deliberately swallows these; follow that pattern rather than adding throwing paths to capture handlers or `Load`/`Save`.
 - Several infra files (`SettingsStore`, `HotkeyManager`, `AutoStartService`) were ported from a prior project ("OrbitDock") and note it in comments.
 - `design/mockup.html` is a static HTML design reference, not part of the build.

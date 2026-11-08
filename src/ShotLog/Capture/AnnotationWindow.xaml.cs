@@ -17,15 +17,23 @@ namespace ShotLog.Capture;
 
 /// <summary>
 /// Lightweight image annotator: freehand pen + highlighter (InkCanvas strokes), arrows / rectangles /
-/// text boxes (InkCanvas children). Reads the input bitmap (never disposes it) and, on Done, bakes the
-/// composited surface into a brand-new <see cref="System.Drawing.Bitmap"/> exposed via <see cref="Result"/>.
+/// text boxes (InkCanvas children), and mosaic / blur. Reads the input bitmap (never disposes it) and,
+/// on Done, bakes the composited surface into a brand-new <see cref="System.Drawing.Bitmap"/> exposed
+/// via <see cref="Result"/>.
+///
+/// Mosaic and blur are written into the background bitmap itself (<see cref="_canvas"/>), not added
+/// as an element on top. An element would be selectable — the Select tool could drag the patch
+/// aside and uncover what it was hiding — and the point of redaction is that the hidden pixels are
+/// gone from the saved PNG, not covered.
 /// </summary>
 public partial class AnnotationWindow : Window
 {
-    private enum Tool { Select, Pen, Highlighter, Arrow, Rect, Text }
+    private enum Tool { Select, Pen, Highlighter, Arrow, Rect, Text, Mosaic, Blur }
 
     private readonly int _pxW;
     private readonly int _pxH;
+    private readonly BitmapSource _sourceImage;
+    private WriteableBitmap _canvas = null!;
     private readonly Stack<Action> _undo = new();
     private readonly List<ToggleButton> _toolButtons = new();
     private readonly List<Border> _swatches = new();
@@ -50,10 +58,10 @@ public partial class AnnotationWindow : Window
         _pxW = source.Width;
         _pxH = source.Height;
 
-        var img = ImageHelper.ToBitmapSource(source);   // frozen copy; source is not retained/disposed here
+        _sourceImage = ImageHelper.ToBitmapSource(source);   // frozen copy; source is not retained/disposed here
         Surface.Width = _pxW;
         Surface.Height = _pxH;
-        Surface.Background = new ImageBrush(img) { Stretch = Stretch.Fill };
+        ResetCanvas();
 
         CancelBtn.Content = Strings.Common_Cancel;
         DoneBtn.Content = Strings.Common_Done;
@@ -87,6 +95,8 @@ public partial class AnnotationWindow : Window
         AddToolButton("↗", Strings.Annot_Arrow, Tool.Arrow);     // ↗
         AddToolButton("▭", Strings.Annot_Rect, Tool.Rect);       // ▭
         AddToolButton("T", Strings.Annot_Text, Tool.Text);
+        AddToolButton("▦", Strings.Annot_Mosaic, Tool.Mosaic);   // ▦
+        AddToolButton("◍", Strings.Annot_Blur, Tool.Blur);       // ◍
 
         AddSeparator();
         foreach (var c in new[]
@@ -216,14 +226,22 @@ public partial class AnnotationWindow : Window
             e.Handled = true;
             return;
         }
-        if (_tool != Tool.Arrow && _tool != Tool.Rect) return;
+        if (_tool != Tool.Arrow && _tool != Tool.Rect && !IsRedactTool) return;
 
         _start = e.GetPosition(Surface);
         _drawing = true;
-        _preview = _tool == Tool.Rect
-            ? new Rectangle { Stroke = new SolidColorBrush(_color), StrokeThickness = _width, Fill = Brushes.Transparent }
-            : new ShapePath { Stroke = new SolidColorBrush(_color), StrokeThickness = _width, Fill = new SolidColorBrush(_color), StrokeLineJoin = PenLineJoin.Round };
-        if (_tool == Tool.Rect) { InkCanvas.SetLeft(_preview, _start.X); InkCanvas.SetTop(_preview, _start.Y); }
+        _preview = _tool switch
+        {
+            Tool.Rect => new Rectangle { Stroke = new SolidColorBrush(_color), StrokeThickness = _width, Fill = Brushes.Transparent },
+            // A selection marquee, not ink: it is removed on release and never baked.
+            Tool.Mosaic or Tool.Blur => new Rectangle
+            {
+                Stroke = Brushes.White, StrokeThickness = 1.5, StrokeDashArray = new DoubleCollection { 4, 3 },
+                Fill = new SolidColorBrush(Color.FromArgb(0x40, 0x5A, 0xA0, 0xFF)),
+            },
+            _ => new ShapePath { Stroke = new SolidColorBrush(_color), StrokeThickness = _width, Fill = new SolidColorBrush(_color), StrokeLineJoin = PenLineJoin.Round },
+        };
+        if (_preview is Rectangle) { InkCanvas.SetLeft(_preview, _start.X); InkCanvas.SetTop(_preview, _start.Y); }
         Surface.Children.Add(_preview);
         Surface.CaptureMouse();
         e.Handled = true;
@@ -256,7 +274,50 @@ public partial class AnnotationWindow : Window
         var shape = _preview;
         _preview = null;
         if (tiny) { Surface.Children.Remove(shape); return; }
+        if (IsRedactTool)
+        {
+            Surface.Children.Remove(shape);
+            Redact(new Rect(_start, p));
+            return;
+        }
         _undo.Push(() => Surface.Children.Remove(shape));
+    }
+
+    private bool IsRedactTool => _tool is Tool.Mosaic or Tool.Blur;
+
+    /// <summary>
+    /// Mosaic/blur strength follows the thickness buttons (S/M/L). Large on purpose: at M a mosaic
+    /// cell is 20 px, bigger than a line of screen text, so the letters cannot be recovered by
+    /// matching rendered fonts against the blocks.
+    /// </summary>
+    private int RedactStrength => (int)Math.Round(_width * 5);
+
+    /// <summary>Rewrites the pixels under <paramref name="r"/> (surface units = image pixels) in the
+    /// background bitmap; undo restores the exact previous bytes.</summary>
+    private void Redact(Rect r)
+    {
+        int x = (int)Math.Floor(r.X), y = (int)Math.Floor(r.Y);
+        int w = (int)Math.Ceiling(r.Right) - x, h = (int)Math.Ceiling(r.Bottom) - y;
+        if (!Redactor.Clamp(ref x, ref y, ref w, ref h, _canvas.PixelWidth, _canvas.PixelHeight)) return;
+
+        var area = new Int32Rect(x, y, w, h);
+        int stride = w * 4;
+        var before = new byte[stride * h];
+        _canvas.CopyPixels(area, before, stride, 0);
+        var after = (byte[])before.Clone();
+        if (_tool == Tool.Mosaic) Redactor.Pixelate(after, w, h, RedactStrength);
+        else Redactor.BoxBlur(after, w, h, RedactStrength, passes: 3);
+        _canvas.WritePixels(area, after, stride, 0);
+
+        var target = _canvas;   // Clear swaps the bitmap (and empties the undo stack with it)
+        _undo.Push(() => target.WritePixels(area, before, stride, 0));
+    }
+
+    /// <summary>Fresh, writable copy of the source as the surface background (start, and Clear).</summary>
+    private void ResetCanvas()
+    {
+        _canvas = new WriteableBitmap(new FormatConvertedBitmap(_sourceImage, PixelFormats.Pbgra32, null, 0));
+        Surface.Background = new ImageBrush(_canvas) { Stretch = Stretch.Fill };
     }
 
     private void AddTextBox(Point at)
@@ -319,6 +380,7 @@ public partial class AnnotationWindow : Window
     {
         Surface.Strokes.Clear();
         Surface.Children.Clear();
+        ResetCanvas();
         _undo.Clear();
     }
 
