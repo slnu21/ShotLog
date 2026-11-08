@@ -17,9 +17,15 @@ dotnet run --project src/ShotLog/ShotLog.csproj       # run (launches tray app)
 
 Windows-only: targets `net8.0-windows10.0.19041.0` (runtime floor 17763). Uses both `UseWPF` and `UseWindowsForms` (WPF windows + a WinForms `NotifyIcon` tray). Open `ShotLog.sln` in Visual Studio 2022 to debug.
 
-## Verification (no test framework)
+## Verification
 
-There is no unit-test project. Verification is a headless self-test driven by a CLI flag:
+Two layers. **Unit tests** (xUnit, `tests/ShotLog.Tests`) cover pure logic — no UI, no `%APPDATA%` stores. Put new pure logic (parsers, path/string calculations, decisions like `OnboardingGuide`) in a WPF-free static class and test it there. The test project matches the app's TFM and references it directly; it is not part of the MSIX.
+
+```powershell
+dotnet test tests/ShotLog.Tests/ShotLog.Tests.csproj
+```
+
+The pipeline itself is checked by a headless self-test driven by a CLI flag:
 
 ```powershell
 dotnet run --project src/ShotLog/ShotLog.csproj -- --selftest
@@ -61,12 +67,13 @@ Records are reference types: mutate one in place, then call `Save()`. Beyond the
 
 **Lifecycle infrastructure** (`Infrastructure/`):
 - `SingleInstance` — named-mutex single instance; a second launch signals the first to show the Inbox instead of starting a new process.
+- **Onboarding** (`Onboarding/`) — `WelcomeWindow` opens once on first run (`AppSettings.HasSeenWelcome`; users whose settings.json predates the flag are absorbed as seen via `SettingsStore.FileExistedAtLoad`) and again from the tray's "Hotkeys & Tips". It asks the user to press the real memo hotkey; `App` tells it a capture was saved (`MarkCaptured`). The same `HotkeyGuide` table is the empty-Inbox state — from the second launch on, SingleInstance opens the Inbox, so that is where a user who skipped the welcome lands. Only gestures this process actually holds (`App.TryGesture` → `HoldsChord`) are offered as "press this".
 - `AutoStartService` — start-with-Windows, with the backend chosen **at runtime**: packaged (MSIX/Store) builds use the `windows.startupTask` extension, because the HKCU `Run` key is virtualized inside the container and would never actually launch; unpackaged (dev/portable) builds use the HKCU `Run` key. A user who disables the task in Task Manager locks it (`DisabledByUser`) and it cannot be re-enabled programmatically — the Settings checkbox goes disabled instead.
 - `TrayIconService` — the `NotifyIcon` and its context menu, surfaced to `App` as events.
 
 ## UI conventions
 
-- Feature folders, each with XAML windows: `Capture/`, `Compose/`, `Inbox/`, `Settings/`. Management windows (Inbox, Compose, Settings) are kept as a single live instance each by `App`.
+- Feature folders, each with XAML windows: `Capture/`, `Compose/`, `Inbox/`, `Onboarding/`, `Settings/`. Management windows (Inbox, Compose, Settings) are kept as a single live instance each by `App`.
 - No MVVM framework. Windows are mostly code-behind; the few `*VM` classes (`ComposeItemVM`, `InboxItemVM`, `PresetEditVM`) are lightweight item view-models, not a full MVVM stack.
 - **All user-facing strings are localized (English + Korean), never hard-coded.** They live in one key table in `_gen_strings.py`, which generates `Resources/Strings.resx` (neutral = English), `Strings.ko.resx` and the typed `Strings` accessor — so the three can never drift. To add a string: add the `(key, english, korean)` row, re-run `python _gen_strings.py`, then use `Strings.Your_Key`. Never hand-edit the generated files. Language is switchable at runtime in Settings; because WPF `x:Static` bindings do not re-evaluate, `App.ApplyLanguageChange` rebuilds the tray menu and closes open windows so they recreate in the new language.
 

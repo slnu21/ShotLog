@@ -43,4 +43,8 @@ public sealed class AppSettings
 
     /// <summary>UI language: "system" (follow OS), "ko", or "en". Applied at startup by App.ApplyCulture.</summary>
     public string Language { get; set; } = "system";
+
+    /// <summary>The first-run welcome has been shown. Users upgrading from a build without it are
+    /// absorbed as true at startup (see OnboardingGuide.ResolveHasSeenWelcome).</summary>
+    public bool HasSeenWelcome { get; set; } = false;
 }

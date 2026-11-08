@@ -23,11 +23,16 @@ public sealed class SettingsStore
 
     public AppSettings Current { get; private set; } = new();
 
+    /// <summary>Whether settings.json was already on disk when <see cref="Load"/> ran — i.e. this is
+    /// not the first launch. True even if the file turned out corrupt: the user is not new.</summary>
+    public bool FileExistedAtLoad { get; private set; }
+
     public void Load()
     {
         try
         {
-            if (File.Exists(FilePath))
+            FileExistedAtLoad = File.Exists(FilePath);
+            if (FileExistedAtLoad)
             {
                 var json = File.ReadAllText(FilePath);
                 Current = JsonSerializer.Deserialize<AppSettings>(json, JsonOptions) ?? new AppSettings();

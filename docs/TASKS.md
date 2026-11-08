@@ -17,7 +17,7 @@
 
 1. **리스팅 개편** — 에셋·카피 완료(데브로그 (10)). **남은 것: Partner Center 에 리스팅만 제출(패키지 없이, 사용자 수동) → 2–3주 전환율 측정** 후 2 로. 히어로의 앱 이름 텍스트가 스토어 오버레이와 겹치면 글자 없는 버전으로. 앱 이름 부제("ShotLog – Screenshot Notes")는 이름 예약+매니페스트 변경이 필요해 별건 검토.
 2. **1.5.0 = 온보딩 + 블러/모자이크 (+ `CapturedAt` 수정)** — 새 기능은 이 셋으로 끝낸다.
-   - 온보딩은 아래 `onboarding-polish` 계획 그대로. 목표 = **설치 후 30초 안에 첫 메모 저장**(환영 창에서 단축키를 실제로 눌러 보게 유도). 빈 인박스에 같은 안내를 empty-state 로 재사용(두 번째 실행부터 SingleInstance 가 인박스를 연다).
+   - ~~온보딩~~ — 완료(데브로그 (11), 2026-11-08): 환영 창 · 트레이 "단축키 안내" · 빈 인박스 안내 · xUnit 도입.
    - 블러/모자이크: 주석 도구에 사각형 **모자이크·블러 두 개만**. 약한 블러는 복원 가능하므로 **기본값은 큰 블록 모자이크**, 출력 PNG 픽셀 자체를 바꾼다. 자동 감지·OCR 가림은 범위 밖.
    - 1.5.0 리스팅 What's new 에 모자이크 → 스크린샷 ② 를 모자이크 장면으로 교체.
 3. **평점 유도** — 만족 시점(예: 내보내기 N회 성공 후) 1회 OS 평가 창(`StoreContext.RequestRateAndReviewAppAsync`). 리뷰 0개가 전환을 깎는다. 앱 자체 네트워크 0 원칙과 충돌 없음(OS 대화상자).
@@ -29,7 +29,7 @@
 - [ ] **`preset-switching`** — 즉시 캡처의 목적지가 보이지도, 고를 수도 없다. `ActivePresetId` 는 있으나 **명시적으로 바꿀 UI 가 앱 전체에 없고**, 유일한 쓰기는 QuickNote 저장 시의 암묵적 갱신(`QuickNoteWindow.xaml.cs:199`)이라 실질적으로 "마지막으로 메모 저장한 프리셋"이다. 할 것: (1) `App.SetActivePreset` 단일 쓰기 경로 — 지금은 트레이 몰래 두 곳(`QuickNoteWindow:199`, `SettingsWindow:153`)에서 바뀐다. (2) 트레이 "활성 프리셋 ▸" 서브메뉴 + 툴팁. (3) `Preset.Hotkey` 로 프리셋별 직접 캡처(모드 우회). (4) QuickNote `Ctrl+1..9`.
   - **함정**: 자기 클릭 핸들러 안에서 `ContextMenuStrip` dispose → `ObjectDisposedException`, 그리고 **WinForms 콜백엔 WPF 크래시 바닥이 없다**. 프리셋 집합 무변경 시 `Checked` 만 제자리 갱신으로 회피. `NotifyIcon.Text` 는 63자 초과 시 `ArgumentException`. 프리셋 이름은 사용자 텍스트라 `&` 가 나올 수 있어 `TrayIconService.cs:68` 의 `M()` 을 반드시 통과. 좌우 방향키는 `MemoBox` 가 캐럿용으로 소유하고 열릴 때 포커스가 거기 있으므로 **바인딩 금지**.
   - **같이 고칠 버그**: `QuickNoteWindow.xaml.cs:44` 가 기본 태그를 생성자에서 한 번만 시드 → 칩으로 프리셋을 바꿔도 이전 프리셋 태그가 남는다. 시드된 집합의 출처만 추적해 교체(사용자가 직접 친 태그는 보존).
-- [ ] **`onboarding-polish`** — (1) **첫 실행 온보딩 전무**(`FirstRun|Onboard|Welcome` 검색 0건): 메인 창이 없는 앱인데 제품의 전부인 단축키가 미발견 상태다. 유일한 학습 채널인 캡처 후 풍선은 *이미 단축키를 알아야* 도달한다. 트레이 "단축키 안내"로 재사용할 것. `AppSettings.HasSeenWelcome`(기본 false) + `EnsureDefaults` 에서 기존 사용자는 true 로 흡수. (2) **워터마크가 죽어 있다** — `App.xaml:77-99` 의 `FieldBox` 템플릿이 렌더하지 않아 `QuickNote_TagsWatermark` 등 3개가 선언만 되고 안 나온다. 인박스 검색창은 placeholder 문자열조차 없다. (3) `Btn`/`Chip`/`IconBtn` 에 포커스 비주얼 없음 → Tab 내비게이션이 눈에 안 보인다. 인박스 아이콘 버튼에 `AutomationProperties.Name`(기존 `Inbox_Tip*` 재사용, 새 문자열 불필요).
+- [ ] **`onboarding-polish`** — (1) 첫 실행 온보딩은 1.5.0 으로 완료(데브로그 (11)). 남은 것: (2) **워터마크가 죽어 있다** — `App.xaml:77-99` 의 `FieldBox` 템플릿이 렌더하지 않아 `QuickNote_TagsWatermark` 등 3개가 선언만 되고 안 나온다. 인박스 검색창은 placeholder 문자열조차 없다. (3) `Btn`/`Chip`/`IconBtn` 에 포커스 비주얼 없음 → Tab 내비게이션이 눈에 안 보인다. 인박스 아이콘 버튼에 `AutomationProperties.Name`(기존 `Inbox_Tip*` 재사용, 새 문자열 불필요).
 - [ ] **삭제 되돌리기 · toast 알림** — 삭제가 `File.Delete` 라 휴지통도 아니고, 즉시 캡처는 무음·무확인이라 잘못 찍어도 되돌릴 수단이 없다. 알림은 클릭 액션 없는 레거시 WinForms 풍선(고정 2500ms). 둘을 같이 풀면 "열기 · 폴더 · 취소" 액션 toast 가 된다.
 - [ ] **Tier 2 — 제품 논지("시간순 작업 기록")와 충돌**: `CapturedAt` 이 저장 시각(아래 항목 참조) · **내보낸 것/안 내보낸 것 구분 없음**(`CaptureRecord` 에 `ExportedAt` 류 없음 → 두 번째 내보내기에서 "지난번 이후 새것"을 못 알려준다) · 인박스에 날짜 그룹핑 없음 · 인박스에 태그·기간 필터 없음(`ComposeWindow.BuildTagFilter`/`BuildDateFilter` 재사용 가능) · Compose 순서 변경 불가(`OrderBy(CapturedAt)` 고정, "Group by" 라벨은 있는데 그룹핑 없음) · 보존 정책 없음.
 - [ ] **Tier 3 — 캡처 도구 표준 기대치**: (블러/모자이크는 위 「제품 방향」의 1.5.0 으로 승격) · 저장본 주석이 파괴적(`OverwritePng`, 사본·되돌리기 없음) · 영역 선택에 확대경·좌표·스냅·비율고정·핸들조정 없고 커서 모니터 하나만 덮음 · 지연 캡처 없음 · 캡처와 동시 클립보드 복사 옵션 없음 · 이미지 포맷/파일명 템플릿 고정.
